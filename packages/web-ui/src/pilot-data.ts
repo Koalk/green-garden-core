@@ -51,6 +51,15 @@ export interface SpeciesRow {
     readonly establishmentSeasons?: 1 | 2 | 3;
     readonly establishingIntervalDays?: number;
   };
+  /**
+   * Flowering facts; absent when the entry has none (unknown: show nothing flowering-related).
+   * The months are northern-hemisphere months 1 to 12, ascending; use isFloweringMonth from
+   * @green-garden/catalogue for the user's hemisphere.
+   */
+  readonly flowering?: {
+    readonly months?: readonly number[];
+    readonly needsPollination?: boolean;
+  };
   readonly lookAlikeNote?: string;
   readonly nameIdeas?: readonly string[];
   /** Wikimedia Commons file name. */
@@ -2336,6 +2345,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     toxicity: {
       status: "unknown",
       exposures: [],
+    },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8],
     },
     lookAlikes: [],
     lookAlikeNote:
@@ -4925,6 +4937,10 @@ export const SPECIES: readonly SpeciesRow[] = [
     },
     outdoor: {
       droughtTolerance: "none",
+    },
+    flowering: {
+      months: [3, 4, 5],
+      needsPollination: true,
     },
     lookAlikes: [
       {
@@ -7841,6 +7857,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     toxicity: {
       status: "unknown",
       exposures: [],
+    },
+    flowering: {
+      months: [6, 7, 8],
     },
     links: [
       {

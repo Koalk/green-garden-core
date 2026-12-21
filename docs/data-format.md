@@ -100,6 +100,12 @@ both to the file; no code here sends or merges anything yet.
 - Export from any client imports into any other. Contract tests cover round trips: export, import into
   the other adapter, export again, compare.
 - Export and import are the backup and migration path. Sharing between devices builds on the fields in version 11 below.
+- Species facts stay in the catalogue, not in the export. A plant names its species and an app looks the
+  facts up there, so catalogue fields such as the flowering months (`care.floweringMonths`: northern-hemisphere
+  calendar months 1 to 12, shifted six months in the southern hemisphere) and the pollination flag
+  (`care.needsPollination`: `true` or `false`, absent when unknown) add no key to the export and leave
+  `VERSION` unchanged. Their format and the month rule are in `packages/catalogue/README.md`, "Flowering
+  months and pollination".
 ## Merging two copies (`packages/storage/src/sync/merge.ts`)
 
 `merge(local, incoming)` joins two copies of a version 11 document and returns the document, the

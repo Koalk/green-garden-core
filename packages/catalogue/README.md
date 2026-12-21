@@ -118,8 +118,8 @@ Principles:
 
 An entry has `id` (stable slug), `taxon`, `names` (`common[{lang, name, primary?}]` and
 `synonyms`), `care` (watering style, engine method, base interval, rest-season factor, dry and wet
-tolerance, a watering tip, light, temperature, humidity, size, growth rate, habit, and the optional
-in-ground fields), `toxicity` (status, agents, exposures by who and route with severity 0 to 3,
+tolerance, a watering tip, light, temperature, humidity, size, growth rate, habit, the optional
+in-ground fields, and the optional flowering months and pollination flag), `toxicity` (status, agents, exposures by who and route with severity 0 to 3,
 sources), `photos`, `tags` and `provenance`.
 
 Validation (`pnpm check`):
@@ -130,6 +130,28 @@ Validation (`pnpm check`):
 4. Ranges hold: `restSeasonFactor >= 0`, tolerances >= 0, severity in 0..3, `min <= max`.
 5. Entries with `engineMethod: "reminder_only"` need no interval fields.
 6. No `user` confidence in the bundled files.
+7. `floweringMonths` is a non-empty, strictly ascending list of whole months 1 to 12;
+   `needsPollination` is `true` or `false`.
+
+### Flowering months and pollination
+
+Two optional care values let an app tell when a fruiting plant is likely in flower. Both are value
+objects like the rest (`{ value, source, confidence, corroboratedBy? }`); a missing field, or `null`
+with `confidence: "unknown"`, means unknown, and an app then shows nothing flowering-related.
+
+- `care.floweringMonths`: the months in which the species normally flowers, as calendar month
+  numbers (1 = January, 12 = December), ascending, no repeats. **Months are northern-hemisphere
+  months**, as the cited sources (temperate northern gardens) give them. In the southern hemisphere
+  the same window falls six months later: `isFloweringMonth(months, month, hemisphere)` takes the
+  user's calendar month and hemisphere (`"north"` or `"south"`, as in the engine's home settings) and
+  does the shift. A window across the new year is a plain set, such as `[1, 2, 11, 12]`.
+- `care.needsPollination`: `true` only for species grown for a fruit or crop that needs its flowers
+  pollinated (by insects, wind or a brush) to form; `false` when the crop forms without pollination
+  or is not the fruit. Left out when the sources do not say.
+- **Season rule.** Many sources give the bloom time as seasons, not months. Those are stored as the
+  meteorological seasons of the northern hemisphere: spring 3 to 5, summer 6 to 8, autumn 9 to 11,
+  winter 12, 1 and 2, with confidence `from_knowledge_verify` (the months are our reading of the
+  season). Months read directly in a source may be `checked`.
 
 ### Gathering links and photos
 

@@ -337,6 +337,16 @@ describe("pilot fixture", () => {
     });
   });
 
+  it("species rows carry flowering months and the pollination flag only where the entry has them", () => {
+    const row = (id: string) => SPECIES.find((s) => s.id === id);
+    assert.deepEqual(row("fragaria-x-ananassa")?.flowering, {
+      months: [3, 4, 5],
+      needsPollination: true,
+    });
+    assert.deepEqual(row("olea-europaea")?.flowering, { months: [6, 7, 8] });
+    assert.equal(row("aglaonema")?.flowering, undefined);
+  });
+
   it("the bundled sample stays at the 10 pilot plants", () => {
     assert.equal(PILOT.length, 10);
     for (const r of PILOT) assert.ok(SPECIES.some((s) => s.id === r.id));

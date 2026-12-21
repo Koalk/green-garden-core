@@ -44,6 +44,14 @@ function outdoorOf(c) {
   return Object.keys(o).length === 0 ? {} : { outdoor: o };
 }
 
+/** Flowering months (northern-hemisphere months) and the pollination flag; absent when unknown. */
+function floweringOf(c) {
+  const f = {};
+  if (Array.isArray(c.floweringMonths?.value)) f.months = c.floweringMonths.value;
+  if (typeof c.needsPollination?.value === "boolean") f.needsPollination = c.needsPollination.value;
+  return Object.keys(f).length === 0 ? {} : { flowering: f };
+}
+
 const all = readdirSync(dir)
   .filter((f) => f.endsWith(".json"))
   .sort()
@@ -83,6 +91,7 @@ const all = readdirSync(dir)
         exposures: e.toxicity.exposures.map((x) => ({ who: x.who, severity: x.severity })),
       },
       ...outdoorOf(c),
+      ...floweringOf(c),
       ...(e.lookAlikes === undefined ? {} : { lookAlikes: e.lookAlikes }),
       ...(e.lookAlikeNote === undefined ? {} : { lookAlikeNote: e.lookAlikeNote }),
       ...(e.nameIdeas === undefined ? {} : { nameIdeas: e.nameIdeas }),
@@ -162,6 +171,15 @@ export interface SpeciesRow {
     readonly dormancy?: "none" | "winter" | "summer";
     readonly establishmentSeasons?: 1 | 2 | 3;
     readonly establishingIntervalDays?: number;
+  };
+  /**
+   * Flowering facts; absent when the entry has none (unknown: show nothing flowering-related).
+   * The months are northern-hemisphere months 1 to 12, ascending; use isFloweringMonth from
+   * @green-garden/catalogue for the user's hemisphere.
+   */
+  readonly flowering?: {
+    readonly months?: readonly number[];
+    readonly needsPollination?: boolean;
   };
   readonly lookAlikeNote?: string;
   readonly nameIdeas?: readonly string[];

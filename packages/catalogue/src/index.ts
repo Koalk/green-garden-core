@@ -28,3 +28,4 @@ export {
   normaliseCommonsLicence,
   PHOTO_SIZES,
 } from "./photos.ts";
+export { isFloweringMonth, isMonthList, type Hemisphere } from "./flowering.ts";

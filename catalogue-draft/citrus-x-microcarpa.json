@@ -59,6 +59,11 @@
         "synonyms": ["Citrofortunella microcarpa", "Citrofortunella mitis", "Citrus madurensis"]
       },
       "care": {
+        "floweringMonths": {
+          "value": [3, 4, 5, 6, 7, 8],
+          "source": "ncsu-citrus-x-microcarpa",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "restSeasonFactor": { "value": null, "source": null, "confidence": "unknown" },
         "dryToleranceDays": {
@@ -144,7 +149,7 @@
       "toxicity": { "status": "unknown", "agents": [], "exposures": [], "sources": [] },
       "tags": { "curated": ["indoor", "outdoor_pot", "edible", "tender", "flowering"] },
       "provenance": {
-        "notes": "Row 232 (calamondin gets its own entry; kumquat is a separate plant). Pages: RHS profile of Citrus x microcarpa (F) and NC State Plant Toolbox, both hand-fetched 2026-11-07 because the cache had nothing (NC State address by the old name 404, ASPCA citrus, kumquat and calamondin pages returned an empty soft 404, MBG and Clemson found no page). Light: RHS says full light with shade from hot sun and partial shade as position, NC State full sun; the gentler reading (bright_indirect, sunNeed part) is kept (rule 5). Watering: RHS water freely in spring and summer, sparingly in winter; NC State moist, well-drained soil. keep_moist is the agent's mapping and 4 days a guess. Size 4 m by 2.5 m is RHS's upper figure for a shrub under glass (NC State 3 to 6 m by 2 to 3 m); a potted houseplant stays smaller. Hardiness is the RHS rating H3 (-5 to 1 C), although RHS also tells you to grow it under glass: in practice it is frost-tender and overwinters indoors (NC State: overwinter indoors in colder areas). No humidity range (NC State only says high). Toxicity unknown: neither page gives a pet or people grading; the RHS skin-allergen note covers lemon and lime-bearing citrus only. Es and it names are machine drafts."
+        "notes": "Row 232 (calamondin gets its own entry; kumquat is a separate plant). Pages: RHS profile of Citrus x microcarpa (F) and NC State Plant Toolbox, both hand-fetched 2026-11-07 because the cache had nothing (NC State address by the old name 404, ASPCA citrus, kumquat and calamondin pages returned an empty soft 404, MBG and Clemson found no page). Light: RHS says full light with shade from hot sun and partial shade as position, NC State full sun; the gentler reading (bright_indirect, sunNeed part) is kept (rule 5). Watering: RHS water freely in spring and summer, sparingly in winter; NC State moist, well-drained soil. keep_moist is the agent's mapping and 4 days a guess. Size 4 m by 2.5 m is RHS's upper figure for a shrub under glass (NC State 3 to 6 m by 2 to 3 m); a potted houseplant stays smaller. Hardiness is the RHS rating H3 (-5 to 1 C), although RHS also tells you to grow it under glass: in practice it is frost-tender and overwinters indoors (NC State: overwinter indoors in colder areas). No humidity range (NC State only says high). Toxicity unknown: neither page gives a pet or people grading; the RHS skin-allergen note covers lemon and lime-bearing citrus only. Es and it names are machine drafts. Flowering: NC State gives bloom time spring and summer (repeat flushes), stored as months 3 to 8 by the season rule (README). Neither page says whether fruit needs pollination, so that flag is left out."
       },
       "sourcesRead": [
         "https://plants.ces.ncsu.edu/plants/citrus-x-microcarpa/",

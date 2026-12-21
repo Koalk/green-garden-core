@@ -6,6 +6,7 @@
  * `access` on sources, and allows an open-ended bound (`null`) in a min/max range.
  */
 
+import { isMonthList } from "./flowering.ts";
 import { LINK_KINDS, type LinkKind } from "./links.ts";
 
 const DEFAULT_LANG = "en-GB";
@@ -303,6 +304,9 @@ export function validateCatalogue(file: unknown): string[] {
       optional("sunNeed", oneOf(SUN_NEED));
       optional("soilPreference", oneOf(SOIL_PREF));
       optional("lifecycle", oneOf(LIFECYCLE));
+      // northern-hemisphere months, ascending; a window across the new year is [1, 2, 11, 12].
+      optional("floweringMonths", isMonthList);
+      optional("needsPollination", (x) => typeof x === "boolean");
       optional(
         "waterNeedRatio",
         (x) => typeof x === "number" && x >= WATER_NEED_RATIO.min && x <= WATER_NEED_RATIO.max,

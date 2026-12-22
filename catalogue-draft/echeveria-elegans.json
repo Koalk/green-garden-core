@@ -55,6 +55,11 @@
         "synonyms": ["Echeveria potosina"]
       },
       "care": {
+        "floweringMonths": {
+          "value": [1, 2, 3, 4, 5, 12],
+          "source": "ncsu-echeveria",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "wateringStyle": {
           "value": "let_fully_dry",
@@ -167,7 +172,7 @@
         "curated": ["indoor", "outdoor_pot", "succulent", "drought_tolerant", "full_sun"]
       },
       "provenance": {
-        "notes": "Many Echeveria hybrids are sold; this row is the species. Watering: NC State says overwatering is the most common problem and it likes dry, well-drained soil; RHS says water moderately in growth and not at all when dormant; both fit let_fully_dry but neither says 'fully' (agent mapping). Light: both full sun. Size: RHS up to 10 cm tall, spread 10 to 50 cm (upper stored); NC State gives no height. Hardiness: RHS H2 (1 to 5 C) and NC State zones 9a to 11b, no indoor range. Toxicity: only NC State's tags (non-toxic for cats and dogs) say anything; the ASPCA echeveria page returned 404 and RHS is silent. One tag-only source: review. Growth: NC State slow."
+        "notes": "Many Echeveria hybrids are sold; this row is the species. Watering: NC State says overwatering is the most common problem and it likes dry, well-drained soil; RHS says water moderately in growth and not at all when dormant; both fit let_fully_dry but neither says 'fully' (agent mapping). Light: both full sun. Size: RHS up to 10 cm tall, spread 10 to 50 cm (upper stored); NC State gives no height. Hardiness: RHS H2 (1 to 5 C) and NC State zones 9a to 11b, no indoor range. Toxicity: only NC State's tags (non-toxic for cats and dogs) say anything; the ASPCA echeveria page returned 404 and RHS is silent. One tag-only source: review. Growth: NC State slow. Flowering: NC State gives bloom time spring and winter, stored as months 1 to 5 and 12 by the season rule (README)."
       },
       "sourcesRead": [
         "https://plants.ces.ncsu.edu/plants/echeveria-elegans/",

@@ -91,6 +91,11 @@
         "synonyms": []
       },
       "care": {
+        "floweringMonths": {
+          "value": [3, 4, 5],
+          "source": "ncsu-skimmia-japonica",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "restSeasonFactor": {
           "value": null,
@@ -237,7 +242,7 @@
         "curated": ["outdoor_pot", "ground", "foliage", "hardy", "part_shade"]
       },
       "provenance": {
-        "notes": "Row 83. Toxicity: NC State rates the fruits poisonous to humans, severity medium, a problem for children, causing cardiac arrest in large amounts and nausea in small ones (it names no cat or dog); RHS says the fruit are ornamental and not to be eaten. Severity 2 and the symptom list (cardiac only; nausea has no word in our vocabulary) are the agent's grading. Pets: no pet source; no skimmia ASPCA page was found, and one search snippet claims the ASPCA lists it as toxic while another says it does not (neither fetched), so pets stay unknown. Skin: NC State says it does not cause contact dermatitis; RHS says wear gloves. Not recorded as an exposure. Hardiness: RHS H5; NC State 7a to 8b. Sun: RHS profile full or partial shade, genus guide light shade tolerating deeper shade or sun, NC State dappled to deep shade with leaves that scorch in full sun; medium light and part are the agent's reading. Not ericaceous (RHS genus guide), grows best in neutral or acid soil. Drought: no page states a tolerance; none is the agent's reading of 'struggle in very dry soil'. Watering style keep_moist and 5 days are the agent's mapping and a guess. Size: RHS up to 1.5 m in cultivation (0.5 to 7 m in the wild, max 1.5 to 2.5 m by 1 to 1.5 m), NC State 2 to 7 ft by 3 to 5 ft; 150 by 120 cm is the agent's pick. Male and female plants are separate (RHS, NC State): berries only on females with a male nearby, and S. japonica subsp. reevesiana is self-fertile. Missouri Botanical Garden failed twice (certificate error). Fetched through a summarising fetch: wording not checked against the raw pages. Es and it names are machine drafts."
+        "notes": "Row 83. Toxicity: NC State rates the fruits poisonous to humans, severity medium, a problem for children, causing cardiac arrest in large amounts and nausea in small ones (it names no cat or dog); RHS says the fruit are ornamental and not to be eaten. Severity 2 and the symptom list (cardiac only; nausea has no word in our vocabulary) are the agent's grading. Pets: no pet source; no skimmia ASPCA page was found, and one search snippet claims the ASPCA lists it as toxic while another says it does not (neither fetched), so pets stay unknown. Skin: NC State says it does not cause contact dermatitis; RHS says wear gloves. Not recorded as an exposure. Hardiness: RHS H5; NC State 7a to 8b. Sun: RHS profile full or partial shade, genus guide light shade tolerating deeper shade or sun, NC State dappled to deep shade with leaves that scorch in full sun; medium light and part are the agent's reading. Not ericaceous (RHS genus guide), grows best in neutral or acid soil. Drought: no page states a tolerance; none is the agent's reading of 'struggle in very dry soil'. Watering style keep_moist and 5 days are the agent's mapping and a guess. Size: RHS up to 1.5 m in cultivation (0.5 to 7 m in the wild, max 1.5 to 2.5 m by 1 to 1.5 m), NC State 2 to 7 ft by 3 to 5 ft; 150 by 120 cm is the agent's pick. Male and female plants are separate (RHS, NC State): berries only on females with a male nearby, and S. japonica subsp. reevesiana is self-fertile. Missouri Botanical Garden failed twice (certificate error). Fetched through a summarising fetch: wording not checked against the raw pages. Es and it names are machine drafts. Flowering: NC State gives bloom time spring, stored as months 3 to 5 by the season rule (README)."
       },
       "sourcesRead": [
         "https://www.rhs.org.uk/plants/17401/skimmia-japonica/details",

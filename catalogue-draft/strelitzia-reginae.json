@@ -67,6 +67,11 @@
         "synonyms": []
       },
       "care": {
+        "floweringMonths": {
+          "value": [6, 7, 8, 9, 10, 11],
+          "source": "ncsu-strelitzia",
+          "confidence": "from_knowledge_verify"
+        },
         "wateringStyle": {
           "value": "let_top_dry",
           "corroboratedBy": ["wisc-strelitzia"],
@@ -193,7 +198,7 @@
         "curated": ["indoor"]
       },
       "provenance": {
-        "notes": "Temperature combines Clemson's night 50-55 F and day 65-70 F into one range (agent's mapping). Size: Clemson about 5 ft by 5 ft, NC State 3-4 ft by 3-4 ft; Clemson stored. Growth: Wisconsin says slow-growing for the genus; NC State medium stored. NC State: toxic to cats, dogs and horses, fruit and seeds mainly; humans low severity. Interval: NC State 'water plants freely in spring and summer, keep drier in winter', root rot from overwatering; Missouri Botanical Garden 'water freely spring and summer', 'plenty of water throughout the year' but tolerant of little. Water freely means the top layer dries in about 5 days in a 13 cm pot, so 5 (unchanged). Pot and season: 13 cm pot, bright indirect light, room temperature, growing season. Dry and wet tolerance days: no source gives days, left as before."
+        "notes": "Temperature combines Clemson's night 50-55 F and day 65-70 F into one range (agent's mapping). Size: Clemson about 5 ft by 5 ft, NC State 3-4 ft by 3-4 ft; Clemson stored. Growth: Wisconsin says slow-growing for the genus; NC State medium stored. NC State: toxic to cats, dogs and horses, fruit and seeds mainly; humans low severity. Interval: NC State 'water plants freely in spring and summer, keep drier in winter', root rot from overwatering; Missouri Botanical Garden 'water freely spring and summer', 'plenty of water throughout the year' but tolerant of little. Water freely means the top layer dries in about 5 days in a 13 cm pot, so 5 (unchanged). Pot and season: 13 cm pot, bright indirect light, room temperature, growing season. Dry and wet tolerance days: no source gives days, left as before. Flowering: NC State gives bloom time autumn and summer, stored as months 6 to 11 by the season rule (README)."
       },
       "sourcesRead": [
         "https://hgic.clemson.edu/factsheet/bird-of-paradise/",

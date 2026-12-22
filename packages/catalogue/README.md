@@ -152,6 +152,11 @@ with `confidence: "unknown"`, means unknown, and an app then shows nothing flowe
   meteorological seasons of the northern hemisphere: spring 3 to 5, summer 6 to 8, autumn 9 to 11,
   winter 12, 1 and 2, with confidence `from_knowledge_verify` (the months are our reading of the
   season). Months read directly in a source may be `checked`.
+- **Filling by script.** `scripts/fill-flowering.mjs` applies the season rule to the NC State page an
+  entry already cites (one request every 3 seconds or slower, cache outside git; reports only,
+  `--write` changes the entries). It never overwrites months. `scripts/flowering-held-back.json`
+  lists entries left unknown after review, with the reason, for example plants whose page says they
+  rarely flower indoors. Run `scripts/gen-pilot-fixture.mjs` afterwards.
 
 ### Gathering links and photos
 

@@ -88,6 +88,11 @@
         "synonyms": []
       },
       "care": {
+        "floweringMonths": {
+          "value": [3, 4, 5, 6, 7, 8, 9, 10, 11],
+          "source": "ncsu-hoya",
+          "confidence": "from_knowledge_verify"
+        },
         "wateringStyle": {
           "value": "let_fully_dry",
           "corroboratedBy": ["ncsu-hoya"],
@@ -206,7 +211,7 @@
         "curated": ["indoor", "trailing"]
       },
       "provenance": {
-        "notes": "Watering is a mapping: Iowa State 'let the mix become nearly dry' to let_fully_dry. The ASPCA page read is for Hoya carnosa 'Krinkle Kurl' (a cultivar). Interval: NC State 'allow soil to dry out between waterings'; Missouri Botanical Garden 'moderately but consistently, allowing soils to become nearly dry between applications'; Iowa State 'let the mix become nearly dry'; RHS 'keep the compost moist but not waterlogged' in the growing season, 'fairly dry' in winter. Three of four say dry between; nearly dry in a 13 cm pot takes about 12 days, so 12 (unchanged). Pot and season: 13 cm pot, bright indirect light, room temperature, growing season. Dry and wet tolerance days: no source gives days, left as before."
+        "notes": "Watering is a mapping: Iowa State 'let the mix become nearly dry' to let_fully_dry. The ASPCA page read is for Hoya carnosa 'Krinkle Kurl' (a cultivar). Interval: NC State 'allow soil to dry out between waterings'; Missouri Botanical Garden 'moderately but consistently, allowing soils to become nearly dry between applications'; Iowa State 'let the mix become nearly dry'; RHS 'keep the compost moist but not waterlogged' in the growing season, 'fairly dry' in winter. Three of four say dry between; nearly dry in a 13 cm pot takes about 12 days, so 12 (unchanged). Pot and season: 13 cm pot, bright indirect light, room temperature, growing season. Dry and wet tolerance days: no source gives days, left as before. Flowering: NC State gives bloom time autumn, spring and summer, stored as months 3 to 11 by the season rule (README)."
       },
       "sourcesRead": [
         "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/wax-plant",

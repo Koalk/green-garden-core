@@ -68,6 +68,11 @@
         "synonyms": []
       },
       "care": {
+        "floweringMonths": {
+          "value": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+          "source": "ncsu-strepto",
+          "confidence": "from_knowledge_verify"
+        },
         "wateringStyle": {
           "value": "let_top_dry",
           "corroboratedBy": ["rhs-cariad"],
@@ -184,7 +189,7 @@
         "curated": ["indoor", "flowering"]
       },
       "provenance": {
-        "notes": "Genus-level entry for the hybrids (the African violet row 19 stays separate). Watering conflict: Clemson (S. saxorum) says keep evenly damp, NC State and RHS say let the compost dry slightly between waterings; the two-source reading is kept. The Clemson page is for S. saxorum and its figures (60 to 75 F, 8 by 12 in) are for that species; the RHS size is for the hybrid 'Cariad' (10 to 50 cm), upper values. Habit rosette follows NC State 'most commonly a basal rosette'. Humidity is high per NC State but no number."
+        "notes": "Genus-level entry for the hybrids (the African violet row 19 stays separate). Watering conflict: Clemson (S. saxorum) says keep evenly damp, NC State and RHS say let the compost dry slightly between waterings; the two-source reading is kept. The Clemson page is for S. saxorum and its figures (60 to 75 F, 8 by 12 in) are for that species; the RHS size is for the hybrid 'Cariad' (10 to 50 cm), upper values. Habit rosette follows NC State 'most commonly a basal rosette'. Humidity is high per NC State but no number. Flowering: NC State gives bloom time autumn, spring, summer and winter, stored as months 1 to 12 by the season rule (README)."
       },
       "sourcesRead": [
         "https://plants.ces.ncsu.edu/plants/streptocarpus/",

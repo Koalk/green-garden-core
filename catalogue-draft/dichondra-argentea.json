@@ -55,6 +55,11 @@
         "synonyms": []
       },
       "care": {
+        "floweringMonths": {
+          "value": [3, 4, 5],
+          "source": "ncsu-dichondra",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "wateringStyle": {
           "value": "let_top_dry",
@@ -160,7 +165,7 @@
         "curated": ["outdoor_pot", "trailing", "drought_tolerant", "full_sun", "foliage"]
       },
       "provenance": {
-        "notes": "Sold as 'Silver Falls'. Watering: NC State dry to medium moisture, very drought tolerant; RHS well-drained and drought resistant; mapped to let_top_dry (agent). Hardiness: NC State zones 10a to 12b, RHS H2: tender, move frost-free for winter. Size: NC State 2 to 4 in by 3 to 4 ft, RHS up to 10 cm by 1 to 1.5 m. Toxicity: only NC State says anything, and only about people (low severity, skin irritation from touching, contact dermatitis yes); nothing was found on cats or dogs, so no pet lines are stored and pet safety is unknown (the starter list's 'non-toxic' is knowledge, unverified). RHS is silent."
+        "notes": "Sold as 'Silver Falls'. Watering: NC State dry to medium moisture, very drought tolerant; RHS well-drained and drought resistant; mapped to let_top_dry (agent). Hardiness: NC State zones 10a to 12b, RHS H2: tender, move frost-free for winter. Size: NC State 2 to 4 in by 3 to 4 ft, RHS up to 10 cm by 1 to 1.5 m. Toxicity: only NC State says anything, and only about people (low severity, skin irritation from touching, contact dermatitis yes); nothing was found on cats or dogs, so no pet lines are stored and pet safety is unknown (the starter list's 'non-toxic' is knowledge, unverified). RHS is silent. Flowering: NC State gives bloom time spring, stored as months 3 to 5 by the season rule (README)."
       },
       "sourcesRead": [
         "https://plants.ces.ncsu.edu/plants/dichondra-argentea-silver-falls/",

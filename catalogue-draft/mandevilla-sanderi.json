@@ -65,6 +65,11 @@
         "synonyms": ["Mandevilla x amabilis 'Sanderi'"]
       },
       "care": {
+        "floweringMonths": {
+          "value": [6, 7, 8],
+          "source": "ncsu-mandevilla",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "wateringStyle": {
           "value": "keep_moist",
@@ -172,7 +177,7 @@
         "curated": ["outdoor_pot", "indoor", "flowering", "climbing", "tender"]
       },
       "provenance": {
-        "notes": "Still sold as Dipladenia; the RHS species page for Mandevilla sanderi is nearly empty (family, range, genus note), so the care comes from genus-level pages: RHS growing guide (full), NC State genus page and Clemson. Size is the NC State genus range (3 to 10 ft by 3 to 4 ft, upper values), not this species, and is marked as the agent's reading; Clemson and RHS say larger cultivars reach 15 ft or more and that newer ones are bred to be shrubbier and less vigorous. Temperature: RHS wants at least 21 C by day while growing and ideally above 15 C at night in winter, survives above 10 C; the 15 C minimum is stored. Humidity: RHS and NC State say likes humid air, no figure. Toxicity: no page about pet toxicity was found: the ASPCA mandevilla URL returned its landing page, not an entry. RHS says the milky sap can irritate skin (stored as one adult skin line, grade the agent's). Pets and ingestion are UNKNOWN, not safe; the family (Apocynaceae) is one where some plants are dangerous, so this needs a source before the plant is shown to pet owners."
+        "notes": "Still sold as Dipladenia; the RHS species page for Mandevilla sanderi is nearly empty (family, range, genus note), so the care comes from genus-level pages: RHS growing guide (full), NC State genus page and Clemson. Size is the NC State genus range (3 to 10 ft by 3 to 4 ft, upper values), not this species, and is marked as the agent's reading; Clemson and RHS say larger cultivars reach 15 ft or more and that newer ones are bred to be shrubbier and less vigorous. Temperature: RHS wants at least 21 C by day while growing and ideally above 15 C at night in winter, survives above 10 C; the 15 C minimum is stored. Humidity: RHS and NC State say likes humid air, no figure. Toxicity: no page about pet toxicity was found: the ASPCA mandevilla URL returned its landing page, not an entry. RHS says the milky sap can irritate skin (stored as one adult skin line, grade the agent's). Pets and ingestion are UNKNOWN, not safe; the family (Apocynaceae) is one where some plants are dangerous, so this needs a source before the plant is shown to pet owners. Flowering: NC State gives bloom time summer, stored as months 6 to 8 by the season rule (README)."
       },
       "sourcesRead": [
         "https://plants.ces.ncsu.edu/plants/mandevilla/",

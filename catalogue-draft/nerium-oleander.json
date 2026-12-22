@@ -89,6 +89,11 @@
         "synonyms": []
       },
       "care": {
+        "floweringMonths": {
+          "value": [3, 4, 5, 6, 7, 8],
+          "source": "ncsu-nerium-oleander",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "wateringStyle": {
           "value": "let_top_dry",
@@ -259,7 +264,7 @@
         "curated": ["outdoor_pot", "ground", "flowering", "full_sun", "tender", "drought_tolerant"]
       },
       "provenance": {
-        "notes": "Row 70. Every part is poisonous: NC State rates it high severity, fatal if eaten, smoke from burning is harmful, sap causes contact dermatitis; RHS says toxic if eaten, to pets too; ASPCA toxic to dogs and cats (cardiac glycosides). Severity 3 is the agent's grading; ASPCA gives no scale, symptom lists for people are NC State's, pet symptoms are ASPCA's. Watering: RHS moist but well-drained, drought resistance yes; NC State drought tolerant, good drainage; let_top_dry is the agent's mapping, 7 days a guess. Hardiness: RHS H3 (coastal and mild parts of the UK, -5 to 1 C); NC State USDA 8a to 10b and intolerant of 32 F or below, so the stored minimum 0 C is the agent's conversion and a limit, not a comfort range. Size: RHS 1.5 to 2.5 m by 1 to 1.5 m; NC State up to about 6 m by 1.8 to 3 m; the RHS middle is stored. Dwarf forms in pots are not separated. RHS flags it as a high-risk host for Xylella fastidiosa (Spain: check local rules before moving plants). Es and it names are machine drafts. No NC State or RHS value for waterNeedRatio, so it is not filled."
+        "notes": "Row 70. Every part is poisonous: NC State rates it high severity, fatal if eaten, smoke from burning is harmful, sap causes contact dermatitis; RHS says toxic if eaten, to pets too; ASPCA toxic to dogs and cats (cardiac glycosides). Severity 3 is the agent's grading; ASPCA gives no scale, symptom lists for people are NC State's, pet symptoms are ASPCA's. Watering: RHS moist but well-drained, drought resistance yes; NC State drought tolerant, good drainage; let_top_dry is the agent's mapping, 7 days a guess. Hardiness: RHS H3 (coastal and mild parts of the UK, -5 to 1 C); NC State USDA 8a to 10b and intolerant of 32 F or below, so the stored minimum 0 C is the agent's conversion and a limit, not a comfort range. Size: RHS 1.5 to 2.5 m by 1 to 1.5 m; NC State up to about 6 m by 1.8 to 3 m; the RHS middle is stored. Dwarf forms in pots are not separated. RHS flags it as a high-risk host for Xylella fastidiosa (Spain: check local rules before moving plants). Es and it names are machine drafts. No NC State or RHS value for waterNeedRatio, so it is not filled. Flowering: NC State gives bloom time spring and summer, stored as months 3 to 8 by the season rule (README)."
       },
       "sourcesRead": [
         "https://www.rhs.org.uk/plants/98456/nerium-oleander-l/details",

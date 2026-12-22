@@ -85,6 +85,11 @@
         "synonyms": ["Tritonia crocosmiiflora"]
       },
       "care": {
+        "floweringMonths": {
+          "value": [6, 7, 8],
+          "source": "ncsu-crocosmia-x-crocosmiiflora",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "restSeasonFactor": {
           "value": null,
@@ -219,7 +224,7 @@
         "curated": ["ground", "flowering", "part_shade", "invasive_outdoors_in_warm_climates"]
       },
       "provenance": {
-        "notes": "Row 105, montbretia. Care: NC State and RHS agree on moist but well-drained soil, full sun to partial shade, a deciduous clump that dies back, and dividing every few years; the part-shade reading is the gentler of full sun or partial shade. Missouri BG has no page for the hybrid (only cultivars) and the cache found no ASPCA page, so two care sources only. Size: RHS about 60 cm tall (0.5 to 1 m), spread 10 to 50 cm; NC State says less than 12 inches of space needed; 60 by 30 cm is a mapping. Hardiness H4 is the RHS rating. Placement in pots is not stated, so ground only. Both sources stress its weediness: RHS lists it as invasive non-native, Schedule 9 of the Wildlife and Countryside Act (offence to plant or cause to grow in the wild in Great Britain; not banned from sale); NC State says high maintenance and to dispose of corms with care. Toxicity: no page read states any, so people and pets are unknown. Es and it names are machine drafts."
+        "notes": "Row 105, montbretia. Care: NC State and RHS agree on moist but well-drained soil, full sun to partial shade, a deciduous clump that dies back, and dividing every few years; the part-shade reading is the gentler of full sun or partial shade. Missouri BG has no page for the hybrid (only cultivars) and the cache found no ASPCA page, so two care sources only. Size: RHS about 60 cm tall (0.5 to 1 m), spread 10 to 50 cm; NC State says less than 12 inches of space needed; 60 by 30 cm is a mapping. Hardiness H4 is the RHS rating. Placement in pots is not stated, so ground only. Both sources stress its weediness: RHS lists it as invasive non-native, Schedule 9 of the Wildlife and Countryside Act (offence to plant or cause to grow in the wild in Great Britain; not banned from sale); NC State says high maintenance and to dispose of corms with care. Toxicity: no page read states any, so people and pets are unknown. Es and it names are machine drafts. Flowering: NC State gives bloom time summer, stored as months 6 to 8 by the season rule (README)."
       },
       "sourcesRead": [
         "https://plants.ces.ncsu.edu/plants/crocosmia-x-crocosmiiflora/",

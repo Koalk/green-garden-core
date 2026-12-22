@@ -99,6 +99,11 @@
         "synonyms": []
       },
       "care": {
+        "floweringMonths": {
+          "value": [3, 4, 5, 6, 7, 8, 9, 10, 11],
+          "source": "ncsu-choisya-ternata",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "restSeasonFactor": {
           "value": null,
@@ -234,7 +239,7 @@
         "curated": ["outdoor_pot", "ground", "flowering", "part_shade", "scented"]
       },
       "provenance": {
-        "notes": "Row 97, Mexican orange blossom. Three care sources agree on full sun to part shade, well-drained soil, shelter from cold wind and a pruning-tolerant evergreen shrub. Size: RHS 1.5 to 2.5 m (250 cm kept); NC State and Missouri BG 4 to 8 ft. Hardiness H4 is the RHS rating (the page lists the rating key and then the plant's own value). Light conflict: NC State and Missouri BG add shelter from hot afternoon sun, so the gentler part-shade reading is kept. Missouri BG and NC State say north of USDA zone 7 it is a pot plant brought indoors in winter; in the UK it is a ground or outdoor pot plant. Toxicity: none of the three pages states a poison grade or pet safety, so people and pets stay unknown (RHS page has no safety note). Es and it names are machine drafts. 'Sundance' (golden foliage) scorches in hot sun and wants part shade (Missouri BG); it is a cultivar of this entry."
+        "notes": "Row 97, Mexican orange blossom. Three care sources agree on full sun to part shade, well-drained soil, shelter from cold wind and a pruning-tolerant evergreen shrub. Size: RHS 1.5 to 2.5 m (250 cm kept); NC State and Missouri BG 4 to 8 ft. Hardiness H4 is the RHS rating (the page lists the rating key and then the plant's own value). Light conflict: NC State and Missouri BG add shelter from hot afternoon sun, so the gentler part-shade reading is kept. Missouri BG and NC State say north of USDA zone 7 it is a pot plant brought indoors in winter; in the UK it is a ground or outdoor pot plant. Toxicity: none of the three pages states a poison grade or pet safety, so people and pets stay unknown (RHS page has no safety note). Es and it names are machine drafts. 'Sundance' (golden foliage) scorches in hot sun and wants part shade (Missouri BG); it is a cultivar of this entry. Flowering: NC State gives bloom time autumn, spring and summer, stored as months 3 to 11 by the season rule (README)."
       },
       "sourcesRead": [
         "https://plants.ces.ncsu.edu/plants/choisya-ternata/",

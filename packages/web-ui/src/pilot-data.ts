@@ -227,6 +227,9 @@ export const SPECIES: readonly SpeciesRow[] = [
       droughtTolerance: "moderate",
       dormancy: "winter",
     },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8, 9, 10, 11],
+    },
     lookAlikes: [
       {
         name: "Chinese abelia (Abelia chinensis)",
@@ -354,6 +357,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     toxicity: {
       status: "unknown",
       exposures: [],
+    },
+    flowering: {
+      months: [6, 7, 8],
     },
     links: [
       {
@@ -583,6 +589,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 1,
         },
       ],
+    },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 12],
     },
     lookAlikes: [
       {
@@ -1511,6 +1520,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
+    },
     photoFile: "Begonia tuberhybrida 0.1 R.jpg",
     photo: {
       file: "Begonia tuberhybrida 0.1 R.jpg",
@@ -1632,6 +1644,9 @@ export const SPECIES: readonly SpeciesRow[] = [
       rootDepth: "shallow",
       droughtTolerance: "moderate",
     },
+    flowering: {
+      months: [3, 4, 5],
+    },
     lookAlikes: [
       {
         name: "Japanese holly (Ilex crenata)",
@@ -1727,6 +1742,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       droughtTolerance: "none",
       dormancy: "none",
+    },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 12],
     },
     lookAlikes: [
       {
@@ -1825,6 +1843,9 @@ export const SPECIES: readonly SpeciesRow[] = [
       droughtTolerance: "high",
       dormancy: "winter",
     },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
+    },
     lookAlikes: [
       {
         name: "Oriental fountain grass (Cenchrus orientalis)",
@@ -1872,6 +1893,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     toxicity: {
       status: "unknown",
       exposures: [],
+    },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
     },
     lookAlikes: [
       {
@@ -2064,6 +2088,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    },
     lookAlikes: [
       {
         name: "Mondo grass (Ophiopogon)",
@@ -2186,6 +2213,9 @@ export const SPECIES: readonly SpeciesRow[] = [
       droughtTolerance: "moderate",
       dormancy: "none",
     },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8, 9, 10, 11],
+    },
     lookAlikes: [
       {
         name: "Aztec Pearl (Choisya x dewitteana)",
@@ -2260,6 +2290,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 1,
         },
       ],
+    },
+    flowering: {
+      months: [9, 10, 11],
     },
     photoFile: "Ruhland, Grenzstr. 3, Garten-Chrysantheme, weiß blühend, Herbst, 01.jpg",
     photo: {
@@ -2435,6 +2468,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8, 9, 10, 11],
+    },
     lookAlikes: [],
     lookAlikeNote:
       "All parts are irritant; the sap blisters skin and the bitter taste usually stops people eating much.",
@@ -2500,6 +2536,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 1,
         },
       ],
+    },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 12],
     },
     photoFile: "Clivia miniata . Clivia naranja.jpg",
     photo: {
@@ -2689,6 +2728,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
+    },
     photoFile:
       "Coleus scutellarioides (cultivars) - Jardin universitaire Roger-Van den Hende, Quebec 36.jpg",
     photo: {
@@ -2865,6 +2907,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       dormancy: "winter",
     },
+    flowering: {
+      months: [6, 7, 8],
+    },
     lookAlikes: [
       {
         name: "Crocosmia 'Lucifer'",
@@ -3037,6 +3082,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 12],
+    },
     photoFile: "Cyclamen persicum - Rakefet 2009.jpg",
     photo: {
       file: "Cyclamen persicum - Rakefet 2009.jpg",
@@ -3145,6 +3193,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
+    },
     links: [
       {
         url: "https://www.ass-agir.it/wp-content/uploads/2021/03/Scheda-n.89_Dahlia.pdf",
@@ -3247,6 +3298,9 @@ export const SPECIES: readonly SpeciesRow[] = [
       droughtTolerance: "moderate",
       dormancy: "none",
     },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 12],
+    },
     lookAlikes: [
       {
         name: "Spurge laurel and other daphnes",
@@ -3302,6 +3356,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 1,
         },
       ],
+    },
+    flowering: {
+      months: [3, 4, 5],
     },
     photoFile:
       "Chicago Botanic Gdn, Heritage Gdn, Summer pots 180719 342 Pelargonium 'Bullseye Red', Petunia Headliner™ Red, Tagetes 'Marvel Yellow', Celosia argentea 'Twisted Orange', Dichondra argentea 'Silver Falls',.jpg",
@@ -3463,6 +3520,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 1,
         },
       ],
+    },
+    flowering: {
+      months: [6, 7, 8],
     },
     links: [
       {
@@ -4124,6 +4184,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 12],
+    },
     photoFile:
       "Rosa de alabastro (Echeveria elegans), jardín del molino, Sierra de San Felipe, Setúbal, Portugal, 2012-05-11, DD 01.JPG",
     photo: {
@@ -4219,6 +4282,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     },
     outdoor: {
       droughtTolerance: "high",
+    },
+    flowering: {
+      months: [6, 7, 8],
     },
     lookAlikes: [],
     lookAlikeNote:
@@ -4433,6 +4499,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 12],
+    },
     photoFile: "A Bit Bedraggled (46364683581).jpg",
     photo: {
       file: "A Bit Bedraggled (46364683581).jpg",
@@ -4535,6 +4604,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       droughtTolerance: "high",
       dormancy: "none",
+    },
+    flowering: {
+      months: [6, 7, 8],
     },
     lookAlikes: [
       {
@@ -5030,6 +5102,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8],
+    },
     links: [
       {
         url: "https://www.consultaplantas.com/index.php/es/plantas-por-nombre/plantas-de-la-d-a-la-l/2948-cuidados-de-la-planta-fuchsia-magellanica-o-fucsia",
@@ -5099,6 +5174,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 1,
         },
       ],
+    },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8],
     },
     photoFile: "Gardenia jasminoides aka Cape jasmine.jpg",
     photo: {
@@ -5208,6 +5286,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     },
     outdoor: {
       droughtTolerance: "moderate",
+    },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8],
     },
     lookAlikes: [
       {
@@ -5409,6 +5490,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8],
+    },
     lookAlikes: [
       {
         name: "Aechmea",
@@ -5511,6 +5595,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8],
+    },
     photoFile: "Haworthia attenuata.jpg",
     photo: {
       file: "Haworthia attenuata.jpg",
@@ -5600,6 +5687,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 1,
         },
       ],
+    },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
     },
     lookAlikes: [
       {
@@ -5716,6 +5806,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8],
+    },
     links: [
       {
         url: "https://www.rhs.org.uk/plants/hosta/growing-guide",
@@ -5767,6 +5860,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 0,
         },
       ],
+    },
+    flowering: {
+      months: [1, 2, 9, 10, 11, 12],
     },
     photoFile: "Howea forsteriana - Krohn Conservatory - DSC03672.JPG",
     photo: {
@@ -5843,6 +5939,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 0,
         },
       ],
+    },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8, 9, 10, 11],
     },
     lookAlikes: [
       {
@@ -5998,6 +6097,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8],
+    },
     links: [
       {
         url: "https://www.consultaplantas.com/index.php/es/plantas-por-nombre/plantas-de-la-d-a-la-l/425-cuidados-de-la-planta-hydrangea-macrophylla-u-hortensia",
@@ -6096,6 +6198,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       droughtTolerance: "high",
     },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
+    },
     lookAlikes: [
       {
         name: "Creeping sedums (Sedum acre, S. album)",
@@ -6154,6 +6259,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 0,
         },
       ],
+    },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8, 9, 10, 11],
     },
     lookAlikes: [
       {
@@ -6285,6 +6393,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       dormancy: "none",
     },
+    flowering: {
+      months: [3, 4, 5],
+    },
     lookAlikes: [
       {
         name: "Japanese holly (Ilex crenata)",
@@ -6362,6 +6473,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 0,
         },
       ],
+    },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
     },
     photoFile: "Impatiens walleriana, Washington, D.C.jpg",
     photo: {
@@ -6453,6 +6567,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     },
     outdoor: {
       droughtTolerance: "moderate",
+    },
+    flowering: {
+      months: [6, 7, 8],
     },
     lookAlikes: [
       {
@@ -6599,6 +6716,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 12],
+    },
     lookAlikes: [
       {
         name: "Mother of thousands (Kalanchoe daigremontiana)",
@@ -6706,6 +6826,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       droughtTolerance: "none",
     },
+    flowering: {
+      months: [6, 7, 8],
+    },
     links: [
       {
         url: "https://plants.ces.ncsu.edu/plants/lactuca-sativa/",
@@ -6799,6 +6922,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     },
     outdoor: {
       droughtTolerance: "high",
+    },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
     },
     lookAlikes: [
       {
@@ -6906,6 +7032,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8],
+    },
     links: [
       {
         url: "https://www.consultaplantas.com/index.php/es/plantas-por-nombre/plantas-de-la-d-a-la-l/859-cuidados-de-la-planta-lavandula-angustifolia-espliego-o-lavanda",
@@ -6983,6 +7112,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [3, 4, 5],
+    },
     photoFile: "Lobelia erinus plant (05).jpg",
     photo: {
       file: "Lobelia erinus plant (05).jpg",
@@ -7046,6 +7178,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 1,
         },
       ],
+    },
+    flowering: {
+      months: [6, 7, 8],
     },
     photoFile: "Mandevilla sanderi, Washington, D.C.jpg",
     photo: {
@@ -7212,6 +7347,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 1,
         },
       ],
+    },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
     },
     photoFile: "20140727Mentha spicata5.jpg",
     photo: {
@@ -7423,6 +7561,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       droughtTolerance: "moderate",
     },
+    flowering: {
+      months: [3, 4, 5],
+    },
     lookAlikes: [
       {
         name: "Other daffodils (N. jonquilla, N. poeticus, N. x incomparabilis)",
@@ -7510,6 +7651,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       droughtTolerance: "high",
       dormancy: "summer",
+    },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
     },
     lookAlikes: [
       {
@@ -7699,6 +7843,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       droughtTolerance: "high",
     },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8],
+    },
     lookAlikes: [
       {
         name: "Yellow oleander (Cascabela thevetia)",
@@ -7772,6 +7919,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 0,
         },
       ],
+    },
+    flowering: {
+      months: [6, 7, 8],
     },
     photoFile: "9810Makati Central Business District Ayala Greenbelt Landmarks 17.jpg",
     photo: {
@@ -8017,6 +8167,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 1,
         },
       ],
+    },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
     },
     lookAlikes: [
       {
@@ -8438,6 +8591,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8],
+    },
     photoFile: "Starr 070112-3393 Petroselinum crispum.jpg",
     photo: {
       file: "Starr 070112-3393 Petroselinum crispum.jpg",
@@ -8520,6 +8676,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 0,
         },
       ],
+    },
+    flowering: {
+      months: [6, 7, 8],
     },
     photoFile: "Petunia x atkinsiana.jpg",
     photo: {
@@ -8761,6 +8920,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       droughtTolerance: "moderate",
       dormancy: "none",
+    },
+    flowering: {
+      months: [3, 4, 5],
     },
     lookAlikes: [
       {
@@ -9177,6 +9339,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8],
+    },
     links: [
       {
         url: "https://www.piante.it/rosa/",
@@ -9275,6 +9440,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
+    },
     links: [
       {
         url: "https://www.consultaplantas.com/index.php/es/plantas-por-nombre/plantas-de-la-s-a-la-z/1055-cuidados-de-la-planta-salvia-nemorosa-o-salvia-de-bosque",
@@ -9372,6 +9540,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8],
+    },
     links: [
       {
         url: "https://www.consultaplantas.com/index.php/es/plantas-por-nombre/plantas-de-la-s-a-la-z/688-cuidados-de-la-planta-salvia-officinalis-o-salvia-comun",
@@ -9440,6 +9611,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 0,
         },
       ],
+    },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8],
     },
     links: [
       {
@@ -9692,6 +9866,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [1, 2, 9, 10, 11, 12],
+    },
     lookAlikes: [
       {
         name: "Christmas cactus (Schlumbergera x buckleyi)",
@@ -9918,6 +10095,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       droughtTolerance: "none",
     },
+    flowering: {
+      months: [3, 4, 5],
+    },
     lookAlikes: [],
     lookAlikeNote:
       "Skimmia x confusa and S. japonica subsp. reevesiana are close relatives; the pages fetched do not say how to tell them apart (RHS only notes that subsp. reevesiana is self-fertile).",
@@ -10106,6 +10286,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
+    },
     lookAlikes: [
       {
         name: "White bird of paradise (Strelitzia nicolai)",
@@ -10205,6 +10388,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
+    },
     photoFile:
       "Saintpaulia ionantha subsp. rupicola - Botanical Garden in Kaisaniemi, Helsinki - DSC03658.JPG",
     photo: {
@@ -10281,6 +10467,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 0,
         },
       ],
+    },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
     },
     lookAlikes: [
       {
@@ -10487,6 +10676,9 @@ export const SPECIES: readonly SpeciesRow[] = [
         },
       ],
     },
+    flowering: {
+      months: [6, 7, 8],
+    },
     links: [
       {
         url: "https://www.consultaplantas.com/index.php/es/plantas-por-nombre/plantas-de-la-s-a-la-z/774-cuidados-de-la-planta-thymus-vulgaris-o-tomillo",
@@ -10647,6 +10839,9 @@ export const SPECIES: readonly SpeciesRow[] = [
           severity: 0,
         },
       ],
+    },
+    flowering: {
+      months: [3, 4, 5],
     },
     links: [
       {
@@ -10915,6 +11110,9 @@ export const SPECIES: readonly SpeciesRow[] = [
       status: "unknown",
       exposures: [],
     },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8, 9, 10, 11],
+    },
     photoFile: "Dwarf Chinese Elm (Ulmus parvifolia) at Adelaide Zoo.jpg",
     photo: {
       file: "Dwarf Chinese Elm (Ulmus parvifolia) at Adelaide Zoo.jpg",
@@ -10992,6 +11190,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     },
     outdoor: {
       droughtTolerance: "high",
+    },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 12],
     },
     lookAlikes: [],
     lookAlikeNote:
@@ -11083,6 +11284,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     toxicity: {
       status: "unknown",
       exposures: [],
+    },
+    flowering: {
+      months: [1, 2, 3, 4, 5, 9, 10, 11, 12],
     },
     links: [
       {
@@ -11176,6 +11380,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     outdoor: {
       droughtTolerance: "high",
       dormancy: "none",
+    },
+    flowering: {
+      months: [3, 4, 5, 6, 7, 8, 9, 10, 11],
     },
     lookAlikes: [
       {
@@ -11382,6 +11589,9 @@ export const SPECIES: readonly SpeciesRow[] = [
     },
     outdoor: {
       droughtTolerance: "moderate",
+    },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
     },
     lookAlikes: [
       {

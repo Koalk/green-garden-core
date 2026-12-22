@@ -72,6 +72,11 @@
         "synonyms": ["Petunia x hybrida"]
       },
       "care": {
+        "floweringMonths": {
+          "value": [6, 7, 8],
+          "source": "ncsu-petunia",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "wateringStyle": {
           "value": "keep_moist",
@@ -187,7 +192,7 @@
         "curated": ["outdoor_pot", "flowering", "full_sun", "annual_bedding"]
       },
       "provenance": {
-        "notes": "Surfinia, Wave and Million Bells are trade series; Calibrachoa (Million Bells) is a different genus. Watering: Texas Tech says moist well-drained soil with medium water need, RHS moist but well-drained, NC State good drainage and moist with moderate drought tolerance; no page gives a schedule, so keep_moist is the agent's mapping and the interval is a guess for pots in summer. Light: RHS full sun; NC State full sun to partial shade (survives heavy shade, flowers poorly); Texas Tech lists light shade, so it differs. Size from Texas Tech (8 to 15 in tall, 1 to 3 ft spread, upper values); NC State agrees on spread. Habit and growth rate: NC State's care-attribute part came through a summary of a truncated page (rapid, spreading), so both are marked as the agent's reading; cultivar groups range from mounding to trailing. The RHS page is for the cultivar 'Wave Purple', not the species. Toxicity: ASPCA lists Petunia as non-toxic to dogs and cats (fact only, own words), NC State tags it non-toxic; neither gives symptoms, so no child or adult line is stored. Humidity and temperature: no usable figure. The University of Minnesota Extension petunia page returned 403 and was not used."
+        "notes": "Surfinia, Wave and Million Bells are trade series; Calibrachoa (Million Bells) is a different genus. Watering: Texas Tech says moist well-drained soil with medium water need, RHS moist but well-drained, NC State good drainage and moist with moderate drought tolerance; no page gives a schedule, so keep_moist is the agent's mapping and the interval is a guess for pots in summer. Light: RHS full sun; NC State full sun to partial shade (survives heavy shade, flowers poorly); Texas Tech lists light shade, so it differs. Size from Texas Tech (8 to 15 in tall, 1 to 3 ft spread, upper values); NC State agrees on spread. Habit and growth rate: NC State's care-attribute part came through a summary of a truncated page (rapid, spreading), so both are marked as the agent's reading; cultivar groups range from mounding to trailing. The RHS page is for the cultivar 'Wave Purple', not the species. Toxicity: ASPCA lists Petunia as non-toxic to dogs and cats (fact only, own words), NC State tags it non-toxic; neither gives symptoms, so no child or adult line is stored. Humidity and temperature: no usable figure. The University of Minnesota Extension petunia page returned 403 and was not used. Flowering: NC State gives bloom time summer, stored as months 6 to 8 by the season rule (README)."
       },
       "sourcesRead": [
         "https://plants.ces.ncsu.edu/plants/petunia-x-hybrida/",

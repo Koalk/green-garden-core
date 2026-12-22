@@ -106,6 +106,11 @@
         "synonyms": ["Geranium 'Gerwat'"]
       },
       "care": {
+        "floweringMonths": {
+          "value": [3, 4, 5, 6, 7, 8],
+          "source": "ncsu-geranium-rozanne",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "restSeasonFactor": {
           "value": null,
@@ -233,7 +238,7 @@
         "curated": ["outdoor_pot", "ground", "flowering", "hardy"]
       },
       "provenance": {
-        "notes": "Row 84. NAME CLASH: this is the hardy geranium (cranesbill), not Pelargonium. The ASPCA page that comes up for 'geranium' is about Pelargonium species (toxic to dogs, cats and horses, with geraniol and linalool, signs vomiting, anorexia, depression and dermatitis); it was fetched and is not carried over to this plant, so toxicity stays unknown (pets unknown, never pet-safe). No fetched page gives human toxicity for Rozanne. Hardiness: RHS H7 (below -20 C); NC State 5a to 8b. Watering: RHS growing guide says to water new plants until established through their first spring and summer, to keep container-grown summer plantings moist until they establish and to give a single thorough soak in drought; let_top_dry and 7 days are the agent's mapping and a guess. Drought: NC State 'established plants show some drought tolerance', RHS 'wet and dry conditions' badge; moderate is the agent's mapping. Sun: RHS full sun or partial shade, NC State flowers best in full sun; full is the agent's pick. Size: RHS 0.5 to 1 m both ways (to 60 cm tall), NC State 1 to 1.5 ft by 1 to 2 ft; 60 by 80 cm is the agent's pick. Habit left unknown: no fetched page says sprawling, trailing or mounding. Placement is from the starter-list row, not a source. Missouri Botanical Garden failed twice (certificate error). Fetched through a summarising fetch: wording not checked against the raw pages. Es and it names are machine drafts; 'geranio' alone in Spanish and Italian means Pelargonium, which is why only 'rústico', 'vivaz', 'de jardín' and 'perenne' are given."
+        "notes": "Row 84. NAME CLASH: this is the hardy geranium (cranesbill), not Pelargonium. The ASPCA page that comes up for 'geranium' is about Pelargonium species (toxic to dogs, cats and horses, with geraniol and linalool, signs vomiting, anorexia, depression and dermatitis); it was fetched and is not carried over to this plant, so toxicity stays unknown (pets unknown, never pet-safe). No fetched page gives human toxicity for Rozanne. Hardiness: RHS H7 (below -20 C); NC State 5a to 8b. Watering: RHS growing guide says to water new plants until established through their first spring and summer, to keep container-grown summer plantings moist until they establish and to give a single thorough soak in drought; let_top_dry and 7 days are the agent's mapping and a guess. Drought: NC State 'established plants show some drought tolerance', RHS 'wet and dry conditions' badge; moderate is the agent's mapping. Sun: RHS full sun or partial shade, NC State flowers best in full sun; full is the agent's pick. Size: RHS 0.5 to 1 m both ways (to 60 cm tall), NC State 1 to 1.5 ft by 1 to 2 ft; 60 by 80 cm is the agent's pick. Habit left unknown: no fetched page says sprawling, trailing or mounding. Placement is from the starter-list row, not a source. Missouri Botanical Garden failed twice (certificate error). Fetched through a summarising fetch: wording not checked against the raw pages. Es and it names are machine drafts; 'geranio' alone in Spanish and Italian means Pelargonium, which is why only 'rústico', 'vivaz', 'de jardín' and 'perenne' are given. Flowering: NC State gives bloom time spring and summer, stored as months 3 to 8 by the season rule (README)."
       },
       "sourcesRead": [
         "https://www.rhs.org.uk/plants/153768/geranium-rozanne-gerwat/details",

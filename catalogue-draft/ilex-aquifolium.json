@@ -109,6 +109,11 @@
         "synonyms": []
       },
       "care": {
+        "floweringMonths": {
+          "value": [3, 4, 5],
+          "source": "ncsu-ilex-aquifolium",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "restSeasonFactor": {
           "value": null,
@@ -276,7 +281,7 @@
         "curated": ["ground", "outdoor_pot", "foliage", "berries", "evergreen", "toxic_berries"]
       },
       "provenance": {
-        "notes": "Row 98, English holly. Care: NC State, Missouri BG and RHS agree on full sun to part shade, moist but well-drained soil, shelter from cold wind; dioecious, so only female plants carry berries and need a male nearby. Size: RHS above 12 m by 4 to 8 m, NC State 30 to 50 ft by 15 to 25 ft; 1200 by 600 cm is the agent's choice and a hedge or pot plant is kept far smaller. Hardiness H6 is the RHS rating. Missouri BG and NC State say it dislikes hot humid summers (US view) and is invasive on the US west coast; not a UK concern. Toxicity: the ASPCA page cached is the genus page (Ilex opaca, naming English holly as a common name): toxic to cats and dogs, low toxicity of leaves and berries, vomiting, diarrhoea and depression; NC State grades poison severity low but says the fruit is particularly poisonous to children; RHS: fruit ornamental, not to be eaten, wear gloves. Severity 1 for pets and adults and 2 for children are the agent's mapping, the child grade taking the more cautious of the two readings. The ASPCA page is for the genus, not this species. Es and it names are machine drafts."
+        "notes": "Row 98, English holly. Care: NC State, Missouri BG and RHS agree on full sun to part shade, moist but well-drained soil, shelter from cold wind; dioecious, so only female plants carry berries and need a male nearby. Size: RHS above 12 m by 4 to 8 m, NC State 30 to 50 ft by 15 to 25 ft; 1200 by 600 cm is the agent's choice and a hedge or pot plant is kept far smaller. Hardiness H6 is the RHS rating. Missouri BG and NC State say it dislikes hot humid summers (US view) and is invasive on the US west coast; not a UK concern. Toxicity: the ASPCA page cached is the genus page (Ilex opaca, naming English holly as a common name): toxic to cats and dogs, low toxicity of leaves and berries, vomiting, diarrhoea and depression; NC State grades poison severity low but says the fruit is particularly poisonous to children; RHS: fruit ornamental, not to be eaten, wear gloves. Severity 1 for pets and adults and 2 for children are the agent's mapping, the child grade taking the more cautious of the two readings. The ASPCA page is for the genus, not this species. Es and it names are machine drafts. Flowering: NC State gives bloom time spring, stored as months 3 to 5 by the season rule (README)."
       },
       "sourcesRead": [
         "https://plants.ces.ncsu.edu/plants/ilex-aquifolium/",

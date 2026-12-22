@@ -96,6 +96,11 @@
         "synonyms": []
       },
       "care": {
+        "floweringMonths": {
+          "value": [3, 4, 5],
+          "source": "ncsu-narcissus-pseudonarcissus",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "wateringStyle": {
           "value": "let_top_dry",
@@ -260,7 +265,7 @@
         "curated": ["outdoor_pot", "ground", "flowering", "hardy"]
       },
       "provenance": {
-        "notes": "Row 74. The RHS page is the subspecies pseudonarcissus (division 13, 'all natural species and their varieties'), NC State the species, ASPCA the genus (Narcissus spp, daffodil, jonquil, paperwhite). In Spain the common bulb in shops is often the paperwhite N. tazetta (own plant). Toxicity: ASPCA toxic to dogs, cats and horses (lycorine and other alkaloids; bulbs worst; large ingestions convulsions, low blood pressure, tremors, arrhythmias); NC State species page rates severity low; RHS 'harmful if eaten, skin irritant', pets too. The higher grade (2) is kept; no source gives a numeric scale. Conflict on skin: NC State says contact dermatitis no (species page; the genus page says yes), RHS says skin irritant; the cautious reading is kept. Pet symptoms are ASPCA's; the child symptoms are the agent's mapping from the same list. Watering: bulb in moist, well-draining soil, drought and heat tolerant, bulb rot in wet soil; let_top_dry is the agent's mapping and 7 days a guess; no dormancy or summer-dry-rest advice was found on any fetched page, so dormancy is not filled. Size: RHS 10 to 50 cm tall; NC State 30 to 46 cm by 23 to 30 cm; 40 by 20 is the agent's middle. Hardiness: RHS H6 (-20 to -15 C); NC State USDA 4a to 8b. Es and it names are machine drafts."
+        "notes": "Row 74. The RHS page is the subspecies pseudonarcissus (division 13, 'all natural species and their varieties'), NC State the species, ASPCA the genus (Narcissus spp, daffodil, jonquil, paperwhite). In Spain the common bulb in shops is often the paperwhite N. tazetta (own plant). Toxicity: ASPCA toxic to dogs, cats and horses (lycorine and other alkaloids; bulbs worst; large ingestions convulsions, low blood pressure, tremors, arrhythmias); NC State species page rates severity low; RHS 'harmful if eaten, skin irritant', pets too. The higher grade (2) is kept; no source gives a numeric scale. Conflict on skin: NC State says contact dermatitis no (species page; the genus page says yes), RHS says skin irritant; the cautious reading is kept. Pet symptoms are ASPCA's; the child symptoms are the agent's mapping from the same list. Watering: bulb in moist, well-draining soil, drought and heat tolerant, bulb rot in wet soil; let_top_dry is the agent's mapping and 7 days a guess; no dormancy or summer-dry-rest advice was found on any fetched page, so dormancy is not filled. Size: RHS 10 to 50 cm tall; NC State 30 to 46 cm by 23 to 30 cm; 40 by 20 is the agent's middle. Hardiness: RHS H6 (-20 to -15 C); NC State USDA 4a to 8b. Es and it names are machine drafts. Flowering: NC State gives bloom time spring, stored as months 3 to 5 by the season rule (README)."
       },
       "sourcesRead": [
         "https://www.rhs.org.uk/plants/11394/narcissus-pseudonarcissus-subsp-pseudonarcissus-13/details",

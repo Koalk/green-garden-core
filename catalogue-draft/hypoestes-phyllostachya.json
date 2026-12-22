@@ -62,6 +62,11 @@
         "synonyms": []
       },
       "care": {
+        "floweringMonths": {
+          "value": [3, 4, 5, 6, 7, 8, 9, 10, 11],
+          "source": "ncsu-hyp",
+          "confidence": "from_knowledge_verify"
+        },
         "wateringStyle": {
           "value": "let_top_dry",
           "corroboratedBy": ["ncsu-hyp"],
@@ -180,7 +185,7 @@
         "curated": ["indoor", "high_humidity"]
       },
       "provenance": {
-        "notes": "Watering: RHS says evenly damp with only the top layer allowed to dry a little; NC State only tags it drought intolerant, which fits. The ASPCA page mentions that a bite may cause slight stomach upset; not graded (non-toxic). Temperature is a minimum (RHS: at or above 12 C). Size: NC State 1 to 2 ft by 9 to 12 in, RHS about 30 cm tall. Humidity is moderate to high on RHS but without numbers."
+        "notes": "Watering: RHS says evenly damp with only the top layer allowed to dry a little; NC State only tags it drought intolerant, which fits. The ASPCA page mentions that a bite may cause slight stomach upset; not graded (non-toxic). Temperature is a minimum (RHS: at or above 12 C). Size: NC State 1 to 2 ft by 9 to 12 in, RHS about 30 cm tall. Humidity is moderate to high on RHS but without numbers. Flowering: NC State gives bloom time autumn, spring and summer, stored as months 3 to 11 by the season rule (README)."
       },
       "sourcesRead": [
         "https://plants.ces.ncsu.edu/plants/hypoestes-phyllostachya/",

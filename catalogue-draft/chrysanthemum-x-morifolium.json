@@ -56,6 +56,11 @@
         "synonyms": ["Dendranthema x grandiflorum"]
       },
       "care": {
+        "floweringMonths": {
+          "value": [9, 10, 11],
+          "source": "ncsu-chrysanthemum",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "wateringStyle": {
           "value": "keep_moist",
@@ -183,7 +188,7 @@
         "curated": ["outdoor_pot", "indoor", "flowering", "full_sun"]
       },
       "provenance": {
-        "notes": "Garden and florist's mum treated as one row; hardy garden mums (zones 5 to 9, NC State) and short-lived gift pot mums are cared for differently, and pot mums are usually discarded after flowering. Care rests on one page (NC State), which gives soil 'moist with good drainage' and no watering advice, so keep_moist is the agent's mapping and the interval is a guess. NC State: full sun, protect from afternoon sun in warm places, rapid growth, 1 to 3 ft tall and 1 to 2 ft wide, upper values stored. Toxicity: ASPCA lists Chrysanthemum spp. as toxic to dogs and cats (sesquiterpene lactones, pyrethrins; vomiting, diarrhoea, drooling, incoordination, dermatitis); NC State rates humans low severity with contact dermatitis. Pets graded 1 by the agent. The ASPCA incoordination sign has no match in our symptom list and is left out. NC State also lists the flowers as edible."
+        "notes": "Garden and florist's mum treated as one row; hardy garden mums (zones 5 to 9, NC State) and short-lived gift pot mums are cared for differently, and pot mums are usually discarded after flowering. Care rests on one page (NC State), which gives soil 'moist with good drainage' and no watering advice, so keep_moist is the agent's mapping and the interval is a guess. NC State: full sun, protect from afternoon sun in warm places, rapid growth, 1 to 3 ft tall and 1 to 2 ft wide, upper values stored. Toxicity: ASPCA lists Chrysanthemum spp. as toxic to dogs and cats (sesquiterpene lactones, pyrethrins; vomiting, diarrhoea, drooling, incoordination, dermatitis); NC State rates humans low severity with contact dermatitis. Pets graded 1 by the agent. The ASPCA incoordination sign has no match in our symptom list and is left out. NC State also lists the flowers as edible. Flowering: NC State gives bloom time autumn, stored as months 9 to 11 by the season rule (README)."
       },
       "sourcesRead": [
         "https://plants.ces.ncsu.edu/plants/chrysanthemum-x-morifolium/",

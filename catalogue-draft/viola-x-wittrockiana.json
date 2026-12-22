@@ -102,6 +102,11 @@
         "synonyms": []
       },
       "care": {
+        "floweringMonths": {
+          "value": [1, 2, 3, 4, 5, 9, 10, 11, 12],
+          "source": "ncsu-viola-wittrockiana",
+          "confidence": "from_knowledge_verify"
+        },
         "engineMethod": "interval",
         "wateringStyle": {
           "value": "keep_moist",
@@ -186,7 +191,7 @@
         "curated": ["outdoor_pot", "ground", "flowering", "full_sun", "seasonal"]
       },
       "provenance": {
-        "notes": "Look-alikes: violas (V. cornuta, small-flowered, perennial, RHS) are sold alongside pansies; this entry is the large-flowered garden pansy, usually bought as winter or spring bedding in the UK and autumn to spring in Spain. No RHS pansy page was found, so the RHS sources are the V. cornuta profile (full sun or partial shade, moist but well-drained, patio and container use, deadhead to prolong flowering) and the RHS viola trial (free-draining soil, autumn planting best, coped with -7.5 C). NC State: prefers full sun to part shade in consistently moist, well-drained humus-rich soil, 6 to 9 in tall and 9 to 12 in wide, growth medium, semi-evergreen annual or biennial, succumbs to summer heat; zones 6 to 10. keep_moist is the agent's mapping, 3 days a guess. Habit: NC State mounding, some upright, some trailing. Toxicity: no ASPCA entry for pansy or viola (the page returned no result) and no pet tags on NC State, so toxicity ships unknown, never pet-safe. Es and it names are machine drafts."
+        "notes": "Look-alikes: violas (V. cornuta, small-flowered, perennial, RHS) are sold alongside pansies; this entry is the large-flowered garden pansy, usually bought as winter or spring bedding in the UK and autumn to spring in Spain. No RHS pansy page was found, so the RHS sources are the V. cornuta profile (full sun or partial shade, moist but well-drained, patio and container use, deadhead to prolong flowering) and the RHS viola trial (free-draining soil, autumn planting best, coped with -7.5 C). NC State: prefers full sun to part shade in consistently moist, well-drained humus-rich soil, 6 to 9 in tall and 9 to 12 in wide, growth medium, semi-evergreen annual or biennial, succumbs to summer heat; zones 6 to 10. keep_moist is the agent's mapping, 3 days a guess. Habit: NC State mounding, some upright, some trailing. Toxicity: no ASPCA entry for pansy or viola (the page returned no result) and no pet tags on NC State, so toxicity ships unknown, never pet-safe. Es and it names are machine drafts. Flowering: NC State gives bloom time autumn, spring and winter, stored as months 1 to 5 and 9 to 12 by the season rule (README)."
       },
       "sourcesRead": [
         "https://www.rhs.org.uk/plants/18990/viola-cornuta/details",

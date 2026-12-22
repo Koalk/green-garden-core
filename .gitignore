@@ -33,6 +33,8 @@ ios/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+# Local state of the Serena code-navigation tool
+.serena/
 .DS_Store
 Thumbs.db
 *.log

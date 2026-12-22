@@ -106,6 +106,10 @@ const RESEARCHED = [
   "cenchrus-alopecuroides",
   "crocosmia-x-crocosmiiflora",
   "yucca-gloriosa",
+  // fruiting crops: tomato, pepper, courgette
+  "solanum-lycopersicum",
+  "capsicum-annuum",
+  "cucurbita-pepo",
 ];
 
 function clone<T>(x: T): T {

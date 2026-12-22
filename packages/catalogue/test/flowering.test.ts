@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-return -- tests poke into untyped JSON */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-unsafe-member-access, @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-call, @typescript-eslint/no-unsafe-return -- tests poke into untyped JSON */
 
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -134,5 +134,45 @@ describe("shipped flowering data", () => {
     assert.equal(pollination("fragaria-x-ananassa"), true);
     assert.equal(pollination("citrus-x-microcarpa"), undefined);
     assert.equal(pollination("olea-europaea"), undefined);
+  });
+
+  it("tomato, pepper and courgette carry their flowering months and need pollination", () => {
+    assert.deepEqual(months("solanum-lycopersicum"), [6, 7, 8, 9, 10, 11]);
+    assert.deepEqual(months("capsicum-annuum"), [6, 7, 8]);
+    assert.deepEqual(months("cucurbita-pepo"), [6, 7, 8]);
+    for (const id of ["solanum-lycopersicum", "capsicum-annuum", "cucurbita-pepo"])
+      assert.equal(pollination(id), true, id);
+  });
+
+  it("a pollination flag no page we read supports is not marked checked", () => {
+    const flag = (id: string): any => entries.find((e) => e.id === id)?.care.needsPollination;
+    assert.equal(flag("solanum-lycopersicum")?.confidence, "checked");
+    assert.equal(flag("cucurbita-pepo")?.confidence, "checked");
+    assert.equal(flag("capsicum-annuum")?.source, "author");
+    assert.equal(flag("capsicum-annuum")?.confidence, "from_knowledge_verify");
+  });
+});
+
+describe("toxicity of the fruiting crops", () => {
+  const tox = (id: string): any => read(`${id}.json`).entries[0].toxicity;
+  const grades = (id: string): string[] =>
+    tox(id).exposures.map((x: any) => `${x.who}:${x.route}:${x.severity}`);
+
+  it("tomato leaves and stems are graded for pets and people, never as harmless", () => {
+    assert.deepEqual(grades("solanum-lycopersicum"), [
+      "cat:ingest:3",
+      "dog:ingest:3",
+      "child:ingest:2",
+      "adult:ingest:2",
+    ]);
+  });
+
+  it("pepper stays not assessed: no page we read grades the plant", () => {
+    assert.equal(tox("capsicum-annuum").status, "unknown");
+    assert.deepEqual(grades("capsicum-annuum"), []);
+  });
+
+  it("courgette is level 0 for cats and dogs only; people stay ungraded", () => {
+    assert.deepEqual(grades("cucurbita-pepo"), ["cat:ingest:0", "dog:ingest:0"]);
   });
 });

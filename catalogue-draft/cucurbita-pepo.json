@@ -1,0 +1,283 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-22",
+  "sources": [
+    {
+      "id": "author",
+      "title": "Author knowledge, to be verified",
+      "url": "",
+      "kind": "author_knowledge"
+    },
+    {
+      "id": "ncsu-cucurbita-pepo",
+      "title": "NC State Plant Toolbox: Cucurbita pepo",
+      "url": "https://plants.ces.ncsu.edu/plants/cucurbita-pepo/",
+      "publisher": "NC State Extension",
+      "kind": "extension",
+      "access": "fetched",
+      "retrievedOn": "2026-12-22",
+      "lang": "en"
+    },
+    {
+      "id": "rhs-courgettes-grow-your-own",
+      "title": "RHS: how to grow courgettes",
+      "url": "https://www.rhs.org.uk/vegetables/courgettes/grow-your-own",
+      "publisher": "Royal Horticultural Society",
+      "kind": "society",
+      "access": "fetched",
+      "retrievedOn": "2026-12-22",
+      "lang": "en"
+    },
+    {
+      "id": "aspca-zucchini-squash",
+      "title": "Zucchini squash (Cucurbita pepo cv. zucchini) (toxic and non-toxic plants)",
+      "url": "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/zucchini-squash",
+      "publisher": "ASPCA",
+      "kind": "database",
+      "access": "fetched",
+      "retrievedOn": "2026-12-22",
+      "lang": "en",
+      "linkKind": "toxicity"
+    }
+  ],
+  "entries": [
+    {
+      "schemaVersion": 1,
+      "id": "cucurbita-pepo",
+      "taxon": {
+        "scientificName": "Cucurbita pepo"
+      },
+      "names": {
+        "common": [
+          {
+            "lang": "en-GB",
+            "name": "Courgette",
+            "primary": true
+          },
+          {
+            "lang": "en-GB",
+            "name": "Zucchini"
+          },
+          {
+            "lang": "en-GB",
+            "name": "Summer squash"
+          },
+          {
+            "lang": "en-GB",
+            "name": "Marrow"
+          },
+          {
+            "lang": "es",
+            "name": "Calabacín",
+            "primary": true,
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "es",
+            "name": "Calabacita",
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "es",
+            "name": "Zapallito",
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "it",
+            "name": "Zucchina",
+            "primary": true,
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "it",
+            "name": "Zucchino",
+            "translation": {
+              "status": "machine"
+            }
+          }
+        ],
+        "synonyms": []
+      },
+      "care": {
+        "floweringMonths": {
+          "value": [6, 7, 8],
+          "source": "ncsu-cucurbita-pepo",
+          "confidence": "from_knowledge_verify"
+        },
+        "needsPollination": {
+          "value": true,
+          "source": "rhs-courgettes-grow-your-own",
+          "corroboratedBy": ["ncsu-cucurbita-pepo"],
+          "confidence": "checked"
+        },
+        "engineMethod": "interval",
+        "restSeasonFactor": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown"
+        },
+        "dryToleranceDays": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown",
+          "unit": "days"
+        },
+        "wetToleranceDays": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown",
+          "unit": "days"
+        },
+        "temperatureC": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown",
+          "unit": "C"
+        },
+        "humidityPercent": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown",
+          "unit": "%"
+        },
+        "rootDepthClass": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown"
+        },
+        "habit": {
+          "value": "bushy",
+          "source": "rhs-courgettes-grow-your-own",
+          "confidence": "from_knowledge_verify"
+        },
+        "wateringStyle": {
+          "value": "keep_moist",
+          "source": "rhs-courgettes-grow-your-own",
+          "corroboratedBy": ["ncsu-cucurbita-pepo"],
+          "confidence": "checked"
+        },
+        "baseIntervalDays": {
+          "value": 2,
+          "unit": "days",
+          "source": "author",
+          "confidence": "guess"
+        },
+        "wateringTip": {
+          "lang": "en-GB",
+          "text": "Keep the compost consistently moist, daily in hot weather for pots, and water around the base rather than over the leaves."
+        },
+        "light": {
+          "value": "direct",
+          "source": "ncsu-cucurbita-pepo",
+          "corroboratedBy": ["rhs-courgettes-grow-your-own"],
+          "confidence": "checked"
+        },
+        "matureSizeCm": {
+          "value": {
+            "height": 90,
+            "spread": 90
+          },
+          "unit": "cm",
+          "source": "rhs-courgettes-grow-your-own",
+          "corroboratedBy": ["ncsu-cucurbita-pepo"],
+          "confidence": "from_knowledge_verify"
+        },
+        "growthRate": {
+          "value": "fast",
+          "source": "ncsu-cucurbita-pepo",
+          "confidence": "checked"
+        },
+        "placement": {
+          "value": ["ground", "pot_outdoor"],
+          "source": "rhs-courgettes-grow-your-own",
+          "corroboratedBy": ["ncsu-cucurbita-pepo"],
+          "confidence": "checked"
+        },
+        "lifecycle": {
+          "value": "annual",
+          "source": "ncsu-cucurbita-pepo",
+          "confidence": "checked"
+        },
+        "droughtTolerance": {
+          "value": "none",
+          "source": "rhs-courgettes-grow-your-own",
+          "confidence": "from_knowledge_verify"
+        },
+        "sunNeed": {
+          "value": "full",
+          "source": "ncsu-cucurbita-pepo",
+          "corroboratedBy": ["rhs-courgettes-grow-your-own"],
+          "confidence": "checked"
+        },
+        "soilPreference": {
+          "value": "moist",
+          "source": "ncsu-cucurbita-pepo",
+          "corroboratedBy": ["rhs-courgettes-grow-your-own"],
+          "confidence": "from_knowledge_verify"
+        },
+        "wateringTipGround": {
+          "lang": "en-GB",
+          "text": "Water regularly at the base, most of all while it fruits, and mulch thickly to hold the moisture."
+        }
+      },
+      "toxicity": {
+        "status": "assessed",
+        "agents": [],
+        "exposures": [
+          {
+            "who": "cat",
+            "route": "ingest",
+            "severity": 0,
+            "symptoms": [],
+            "source": "aspca-zucchini-squash",
+            "corroboratedBy": ["ncsu-cucurbita-pepo"],
+            "confidence": "checked"
+          },
+          {
+            "who": "dog",
+            "route": "ingest",
+            "severity": 0,
+            "symptoms": [],
+            "source": "aspca-zucchini-squash",
+            "corroboratedBy": ["ncsu-cucurbita-pepo"],
+            "confidence": "checked"
+          }
+        ],
+        "sources": ["aspca-zucchini-squash", "ncsu-cucurbita-pepo"],
+        "assessedOn": "2026-12-22"
+      },
+      "tags": {
+        "curated": ["ground", "outdoor_pot", "edible", "seasonal", "tender", "full_sun"]
+      },
+      "provenance": {
+        "notes": "The entry describes the courgette (zucchini), not the pumpkins, squashes and gourds of the same species. NC State's page is written around the trailing acorn squash, up to 25 ft wide, so the size is for a bush courgette: height from NC State (up to 3 ft), spread from the RHS spacing of 90 cm. Habit: RHS bush and compact types; some varieties trail. No growing temperature was read (only the germination range), so it is unknown; tender. Toxicity: ASPCA lists zucchini squash as non-toxic to cats and dogs and NC State tags it the same. People are not graded: no page read covers them, and the warning about bitter fruit in the look-alike note is author knowledge. Pollination: male and female flowers are separate on one plant (NC State) and RHS says poor pollination leaves the plant without fruit or with small fruit that rots, so pollen must be carried from a male to a female flower. The flag is true, as for plants whose flowers only need shaking; it cannot express the difference. How to tell the look-alikes apart is author knowledge. Es and it names are machine drafts. Flowering: NC State gives bloom time summer, stored as months 6 to 8 by the season rule (README)."
+      },
+      "sourcesRead": [
+        "https://plants.ces.ncsu.edu/plants/cucurbita-pepo/",
+        "https://www.rhs.org.uk/vegetables/courgettes/grow-your-own",
+        "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/zucchini-squash"
+      ],
+      "lookAlikes": [
+        {
+          "name": "Pumpkins and winter squashes (Cucurbita maxima, Cucurbita moschata and other Cucurbita pepo)",
+          "tell": "Usually long trailing vines, with fruit left to ripen until the rind is hard."
+        },
+        {
+          "name": "Ornamental gourds (Cucurbita pepo)",
+          "tell": "Small, hard, often warty or striped fruit, grown to look at."
+        }
+      ],
+      "lookAlikeNote": "Ornamental gourds are not for eating, and a courgette that tastes bitter should be spat out and thrown away.",
+      "photos": [],
+      "links": []
+    }
+  ]
+}

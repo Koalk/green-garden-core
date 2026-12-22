@@ -1795,6 +1795,109 @@ export const SPECIES: readonly SpeciesRow[] = [
     ],
   },
   {
+    id: "capsicum-annuum",
+    name: "Pepper",
+    scientificName: "Capsicum annuum",
+    style: "keep_moist",
+    intervalDays: 2,
+    restFactor: null,
+    dryTolDays: null,
+    wetTolDays: null,
+    confidence: "style checked, interval guess, tolerances unknown",
+    careSource: "Royal Horticultural Society",
+    commonNames: [
+      "Pepper",
+      "Sweet pepper",
+      "Bell pepper",
+      "Chilli pepper",
+      "Chilli",
+      "Cayenne pepper",
+      "Ornamental pepper",
+      "Pimiento",
+      "Pimiento morrón",
+      "Chile",
+      "Guindilla",
+      "Ají",
+      "Peperone",
+      "Peperoncino",
+    ],
+    localNames: [
+      {
+        lang: "es",
+        name: "Pimiento",
+      },
+      {
+        lang: "es",
+        name: "Pimiento morrón",
+      },
+      {
+        lang: "es",
+        name: "Chile",
+      },
+      {
+        lang: "es",
+        name: "Guindilla",
+      },
+      {
+        lang: "es",
+        name: "Ají",
+      },
+      {
+        lang: "it",
+        name: "Peperone",
+      },
+      {
+        lang: "it",
+        name: "Peperoncino",
+      },
+    ],
+    synonyms: [],
+    tags: ["indoor", "outdoor_pot", "ground", "edible", "tender", "full_sun"],
+    habit: "upright",
+    toxicity: {
+      status: "unknown",
+      exposures: [],
+    },
+    outdoor: {
+      droughtTolerance: "none",
+    },
+    flowering: {
+      months: [6, 7, 8],
+      needsPollination: true,
+    },
+    lookAlikes: [
+      {
+        name: "Jerusalem or winter cherry (Solanum pseudocapsicum), also sold as ornamental pepper",
+        tell: "Round, cherry-like orange-red berries, never long or pointed pods, and no peppery smell when cut.",
+      },
+    ],
+    lookAlikeNote:
+      "Jerusalem cherry is poisonous to cats and dogs, with seizures and shock possible, and its berries must not be eaten.",
+    links: [
+      {
+        url: "https://plants.ces.ncsu.edu/plants/capsicum-annuum/",
+        title: "NC State Plant Toolbox: Capsicum annuum",
+        publisher: "NC State Extension",
+        lang: "en",
+        kind: "care",
+      },
+      {
+        url: "https://www.rhs.org.uk/vegetables/peppers/grow-your-own",
+        title: "RHS: how to grow sweet peppers",
+        publisher: "Royal Horticultural Society",
+        lang: "en",
+        kind: "care",
+      },
+      {
+        url: "https://www.rhs.org.uk/vegetables/chilli-pepper/grow-your-own",
+        title: "RHS: how to grow chillies",
+        publisher: "Royal Horticultural Society",
+        lang: "en",
+        kind: "care",
+      },
+    ],
+  },
+  {
     id: "cenchrus-alopecuroides",
     name: "Fountain grass",
     scientificName: "Cenchrus alopecuroides",
@@ -2932,6 +3035,109 @@ export const SPECIES: readonly SpeciesRow[] = [
         publisher: "Royal Horticultural Society",
         lang: "en",
         kind: "care",
+      },
+    ],
+  },
+  {
+    id: "cucurbita-pepo",
+    name: "Courgette",
+    scientificName: "Cucurbita pepo",
+    style: "keep_moist",
+    intervalDays: 2,
+    restFactor: null,
+    dryTolDays: null,
+    wetTolDays: null,
+    confidence: "style checked, interval guess, tolerances unknown",
+    careSource: "Royal Horticultural Society",
+    commonNames: [
+      "Courgette",
+      "Zucchini",
+      "Summer squash",
+      "Marrow",
+      "Calabacín",
+      "Calabacita",
+      "Zapallito",
+      "Zucchina",
+      "Zucchino",
+    ],
+    localNames: [
+      {
+        lang: "es",
+        name: "Calabacín",
+      },
+      {
+        lang: "es",
+        name: "Calabacita",
+      },
+      {
+        lang: "es",
+        name: "Zapallito",
+      },
+      {
+        lang: "it",
+        name: "Zucchina",
+      },
+      {
+        lang: "it",
+        name: "Zucchino",
+      },
+    ],
+    synonyms: [],
+    tags: ["ground", "outdoor_pot", "edible", "seasonal", "tender", "full_sun"],
+    habit: "bushy",
+    toxicity: {
+      status: "assessed",
+      exposures: [
+        {
+          who: "cat",
+          severity: 0,
+        },
+        {
+          who: "dog",
+          severity: 0,
+        },
+      ],
+    },
+    outdoor: {
+      droughtTolerance: "none",
+    },
+    flowering: {
+      months: [6, 7, 8],
+      needsPollination: true,
+    },
+    lookAlikes: [
+      {
+        name: "Pumpkins and winter squashes (Cucurbita maxima, Cucurbita moschata and other Cucurbita pepo)",
+        tell: "Usually long trailing vines, with fruit left to ripen until the rind is hard.",
+      },
+      {
+        name: "Ornamental gourds (Cucurbita pepo)",
+        tell: "Small, hard, often warty or striped fruit, grown to look at.",
+      },
+    ],
+    lookAlikeNote:
+      "Ornamental gourds are not for eating, and a courgette that tastes bitter should be spat out and thrown away.",
+    links: [
+      {
+        url: "https://plants.ces.ncsu.edu/plants/cucurbita-pepo/",
+        title: "NC State Plant Toolbox: Cucurbita pepo",
+        publisher: "NC State Extension",
+        lang: "en",
+        kind: "care",
+      },
+      {
+        url: "https://www.rhs.org.uk/vegetables/courgettes/grow-your-own",
+        title: "RHS: how to grow courgettes",
+        publisher: "Royal Horticultural Society",
+        lang: "en",
+        kind: "care",
+      },
+      {
+        url: "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/zucchini-squash",
+        title: "Zucchini squash (Cucurbita pepo cv. zucchini) (toxic and non-toxic plants)",
+        publisher: "ASPCA",
+        lang: "en",
+        kind: "toxicity",
       },
     ],
   },
@@ -10143,6 +10349,116 @@ export const SPECIES: readonly SpeciesRow[] = [
         publisher: "NC State Extension",
         lang: "en",
         kind: "care",
+      },
+    ],
+  },
+  {
+    id: "solanum-lycopersicum",
+    name: "Tomato",
+    scientificName: "Solanum lycopersicum",
+    style: "keep_moist",
+    intervalDays: 2,
+    restFactor: null,
+    dryTolDays: null,
+    wetTolDays: null,
+    confidence: "style checked, interval guess, tolerances unknown",
+    careSource: "Royal Horticultural Society",
+    commonNames: [
+      "Tomato",
+      "Tomato plant",
+      "Cherry tomato",
+      "Tomate",
+      "Tomatera",
+      "Jitomate",
+      "Pomodoro",
+      "Pomodorino",
+    ],
+    localNames: [
+      {
+        lang: "es",
+        name: "Tomate",
+      },
+      {
+        lang: "es",
+        name: "Tomatera",
+      },
+      {
+        lang: "es",
+        name: "Jitomate",
+      },
+      {
+        lang: "it",
+        name: "Pomodoro",
+      },
+      {
+        lang: "it",
+        name: "Pomodorino",
+      },
+    ],
+    synonyms: ["Lycopersicon esculentum", "Lycopersicon lycopersicum"],
+    tags: ["outdoor_pot", "ground", "edible", "seasonal", "tender", "full_sun"],
+    habit: "upright",
+    toxicity: {
+      status: "assessed",
+      exposures: [
+        {
+          who: "cat",
+          severity: 3,
+        },
+        {
+          who: "dog",
+          severity: 3,
+        },
+        {
+          who: "child",
+          severity: 2,
+        },
+        {
+          who: "adult",
+          severity: 2,
+        },
+      ],
+    },
+    outdoor: {
+      droughtTolerance: "none",
+    },
+    flowering: {
+      months: [6, 7, 8, 9, 10, 11],
+      needsPollination: true,
+    },
+    lookAlikes: [
+      {
+        name: "Potato (Solanum tuberosum)",
+        tell: "Smoother leaflets, white to purple flowers and small green berries; the crop is the tuber underground.",
+      },
+      {
+        name: "Clammy groundcherry (Physalis heterophylla)",
+        tell: "Simple, undivided leaves and a berry wrapped in a papery husk.",
+      },
+    ],
+    lookAlikeNote:
+      "The fruit of a potato plant is not a tomato: it is poisonous and must not be eaten.",
+    links: [
+      {
+        url: "https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/",
+        title: "NC State Plant Toolbox: Solanum lycopersicum",
+        publisher: "NC State Extension",
+        lang: "en",
+        kind: "care",
+      },
+      {
+        url: "https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own",
+        title: "RHS: how to grow tomatoes",
+        publisher: "Royal Horticultural Society",
+        lang: "en",
+        kind: "care",
+      },
+      {
+        url: "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/tomato-plant",
+        title: "Tomato plant (Lycopersicon spp.) (toxic and non-toxic plants)",
+        publisher: "ASPCA",
+        lang: "en",
+        kind: "toxicity",
       },
     ],
   },

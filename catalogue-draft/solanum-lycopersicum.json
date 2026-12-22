@@ -1,0 +1,300 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-22",
+  "sources": [
+    {
+      "id": "author",
+      "title": "Author knowledge, to be verified",
+      "url": "",
+      "kind": "author_knowledge"
+    },
+    {
+      "id": "ncsu-solanum-lycopersicum",
+      "title": "NC State Plant Toolbox: Solanum lycopersicum",
+      "url": "https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/",
+      "publisher": "NC State Extension",
+      "kind": "extension",
+      "access": "fetched",
+      "retrievedOn": "2026-12-22",
+      "lang": "en"
+    },
+    {
+      "id": "rhs-tomatoes-grow-your-own",
+      "title": "RHS: how to grow tomatoes",
+      "url": "https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own",
+      "publisher": "Royal Horticultural Society",
+      "kind": "society",
+      "access": "fetched",
+      "retrievedOn": "2026-12-22",
+      "lang": "en"
+    },
+    {
+      "id": "aspca-tomato-plant",
+      "title": "Tomato plant (Lycopersicon spp.) (toxic and non-toxic plants)",
+      "url": "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/tomato-plant",
+      "publisher": "ASPCA",
+      "kind": "database",
+      "access": "fetched",
+      "retrievedOn": "2026-12-22",
+      "lang": "en",
+      "linkKind": "toxicity"
+    }
+  ],
+  "entries": [
+    {
+      "schemaVersion": 1,
+      "id": "solanum-lycopersicum",
+      "taxon": {
+        "scientificName": "Solanum lycopersicum"
+      },
+      "names": {
+        "common": [
+          {
+            "lang": "en-GB",
+            "name": "Tomato",
+            "primary": true
+          },
+          {
+            "lang": "en-GB",
+            "name": "Tomato plant"
+          },
+          {
+            "lang": "en-GB",
+            "name": "Cherry tomato"
+          },
+          {
+            "lang": "es",
+            "name": "Tomate",
+            "primary": true,
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "es",
+            "name": "Tomatera",
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "es",
+            "name": "Jitomate",
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "it",
+            "name": "Pomodoro",
+            "primary": true,
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "it",
+            "name": "Pomodorino",
+            "translation": {
+              "status": "machine"
+            }
+          }
+        ],
+        "synonyms": ["Lycopersicon esculentum", "Lycopersicon lycopersicum"]
+      },
+      "care": {
+        "floweringMonths": {
+          "value": [6, 7, 8, 9, 10, 11],
+          "source": "ncsu-solanum-lycopersicum",
+          "confidence": "from_knowledge_verify"
+        },
+        "needsPollination": {
+          "value": true,
+          "source": "rhs-tomatoes-grow-your-own",
+          "corroboratedBy": ["ncsu-solanum-lycopersicum"],
+          "confidence": "checked"
+        },
+        "engineMethod": "interval",
+        "restSeasonFactor": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown"
+        },
+        "dryToleranceDays": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown",
+          "unit": "days"
+        },
+        "wetToleranceDays": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown",
+          "unit": "days"
+        },
+        "temperatureC": {
+          "value": {
+            "min": 16,
+            "max": null
+          },
+          "unit": "C",
+          "source": "rhs-tomatoes-grow-your-own",
+          "confidence": "from_knowledge_verify"
+        },
+        "humidityPercent": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown",
+          "unit": "%"
+        },
+        "rootDepthClass": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown"
+        },
+        "habit": {
+          "value": "upright",
+          "source": "ncsu-solanum-lycopersicum",
+          "corroboratedBy": ["rhs-tomatoes-grow-your-own"],
+          "confidence": "from_knowledge_verify"
+        },
+        "wateringStyle": {
+          "value": "keep_moist",
+          "source": "rhs-tomatoes-grow-your-own",
+          "corroboratedBy": ["ncsu-solanum-lycopersicum"],
+          "confidence": "checked"
+        },
+        "baseIntervalDays": {
+          "value": 2,
+          "unit": "days",
+          "source": "author",
+          "confidence": "guess"
+        },
+        "wateringTip": {
+          "lang": "en-GB",
+          "text": "Keep the compost evenly moist, daily in hot weather for pots; swings between dry and wet split the fruit and cause blossom end rot."
+        },
+        "light": {
+          "value": "direct",
+          "source": "ncsu-solanum-lycopersicum",
+          "corroboratedBy": ["rhs-tomatoes-grow-your-own"],
+          "confidence": "checked"
+        },
+        "matureSizeCm": {
+          "value": {
+            "height": 300,
+            "spread": 120
+          },
+          "unit": "cm",
+          "source": "ncsu-solanum-lycopersicum",
+          "confidence": "from_knowledge_verify"
+        },
+        "growthRate": {
+          "value": "fast",
+          "source": "ncsu-solanum-lycopersicum",
+          "corroboratedBy": ["rhs-tomatoes-grow-your-own"],
+          "confidence": "checked"
+        },
+        "placement": {
+          "value": ["pot_outdoor", "ground"],
+          "source": "rhs-tomatoes-grow-your-own",
+          "corroboratedBy": ["ncsu-solanum-lycopersicum"],
+          "confidence": "checked"
+        },
+        "lifecycle": {
+          "value": "annual",
+          "source": "ncsu-solanum-lycopersicum",
+          "confidence": "from_knowledge_verify"
+        },
+        "droughtTolerance": {
+          "value": "none",
+          "source": "rhs-tomatoes-grow-your-own",
+          "corroboratedBy": ["ncsu-solanum-lycopersicum"],
+          "confidence": "from_knowledge_verify"
+        },
+        "sunNeed": {
+          "value": "full",
+          "source": "ncsu-solanum-lycopersicum",
+          "corroboratedBy": ["rhs-tomatoes-grow-your-own"],
+          "confidence": "checked"
+        },
+        "soilPreference": {
+          "value": "moist",
+          "source": "ncsu-solanum-lycopersicum",
+          "corroboratedBy": ["rhs-tomatoes-grow-your-own"],
+          "confidence": "from_knowledge_verify"
+        },
+        "wateringTipGround": {
+          "lang": "en-GB",
+          "text": "Water regularly at the base so the soil never swings between dry and soaked, and mulch to hold the moisture."
+        }
+      },
+      "toxicity": {
+        "status": "assessed",
+        "agents": ["solanine", "tomatine"],
+        "exposures": [
+          {
+            "who": "cat",
+            "route": "ingest",
+            "severity": 3,
+            "symptoms": ["drooling", "vomiting", "diarrhoea", "lethargy", "cardiac"],
+            "source": "aspca-tomato-plant",
+            "corroboratedBy": ["ncsu-solanum-lycopersicum"],
+            "confidence": "from_knowledge_verify"
+          },
+          {
+            "who": "dog",
+            "route": "ingest",
+            "severity": 3,
+            "symptoms": ["drooling", "vomiting", "diarrhoea", "lethargy", "cardiac"],
+            "source": "aspca-tomato-plant",
+            "corroboratedBy": ["ncsu-solanum-lycopersicum"],
+            "confidence": "from_knowledge_verify"
+          },
+          {
+            "who": "child",
+            "route": "ingest",
+            "severity": 2,
+            "symptoms": ["drooling", "vomiting", "diarrhoea", "cardiac"],
+            "source": "ncsu-solanum-lycopersicum",
+            "confidence": "from_knowledge_verify"
+          },
+          {
+            "who": "adult",
+            "route": "ingest",
+            "severity": 2,
+            "symptoms": ["drooling", "vomiting", "diarrhoea", "cardiac"],
+            "source": "ncsu-solanum-lycopersicum",
+            "confidence": "from_knowledge_verify"
+          }
+        ],
+        "sources": ["aspca-tomato-plant", "ncsu-solanum-lycopersicum"],
+        "assessedOn": "2026-12-22"
+      },
+      "tags": {
+        "curated": ["outdoor_pot", "ground", "edible", "seasonal", "tender", "full_sun"]
+      },
+      "provenance": {
+        "notes": "One entry for cordon (indeterminate) and bush types; the size stored is the top of NC State's range (1 to 10 ft by 1 to 4 ft), and bush types stay far smaller. Temperature: RHS plants out once it is reliably above 16 C, stored as the minimum. Life cycle: NC State says annual or perennial, usually grown as an annual. No RHS hardiness rating read; tender. Toxicity: the leaves and stems are the poisonous parts (NC State), ripe fruit is non-toxic to pets (ASPCA); an exposure has no field for the plant part, so the grades are for eating leaves and stems. ASPCA lists severe stomach upset, depression, weakness and a slow heart rate for cats and dogs: graded 3, because the heart is named. NC State rates the poison medium for people, with circulatory and respiratory depression after large quantities: graded 2, our mapping of medium; it also reports that 5 or 6 leaves had no ill effect in one poison centre's records, which was not used to lower the grade. NC State says no contact dermatitis, so there is no skin line. Vomiting and diarrhoea for pets are our reading of ASPCA's gastrointestinal upset. Pollination: the flower pollinates itself, but pollen must be moved within it; RHS says to let insects in under glass and to tap or shake open flowers, so the flag is true. The flag cannot say that shaking is enough and no second flower is needed. Look-alikes are NC State's; how to tell them apart, and the note on potato fruit, are author knowledge. Es and it names are machine drafts. Flowering: NC State gives bloom time autumn and summer, stored as months 6 to 11 by the season rule (README)."
+      },
+      "sourcesRead": [
+        "https://plants.ces.ncsu.edu/plants/solanum-lycopersicum/",
+        "https://www.rhs.org.uk/vegetables/tomatoes/grow-your-own",
+        "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/tomato-plant"
+      ],
+      "lookAlikes": [
+        {
+          "name": "Potato (Solanum tuberosum)",
+          "tell": "Smoother leaflets, white to purple flowers and small green berries; the crop is the tuber underground."
+        },
+        {
+          "name": "Clammy groundcherry (Physalis heterophylla)",
+          "tell": "Simple, undivided leaves and a berry wrapped in a papery husk."
+        }
+      ],
+      "lookAlikeNote": "The fruit of a potato plant is not a tomato: it is poisonous and must not be eaten.",
+      "photos": [],
+      "links": []
+    }
+  ]
+}

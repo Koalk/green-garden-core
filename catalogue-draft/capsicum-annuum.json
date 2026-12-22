@@ -1,0 +1,289 @@
+{
+  "schemaVersion": 1,
+  "generatedOn": "2026-12-22",
+  "sources": [
+    {
+      "id": "author",
+      "title": "Author knowledge, to be verified",
+      "url": "",
+      "kind": "author_knowledge"
+    },
+    {
+      "id": "ncsu-capsicum-annuum",
+      "title": "NC State Plant Toolbox: Capsicum annuum",
+      "url": "https://plants.ces.ncsu.edu/plants/capsicum-annuum/",
+      "publisher": "NC State Extension",
+      "kind": "extension",
+      "access": "fetched",
+      "retrievedOn": "2026-12-22",
+      "lang": "en"
+    },
+    {
+      "id": "rhs-peppers-grow-your-own",
+      "title": "RHS: how to grow sweet peppers",
+      "url": "https://www.rhs.org.uk/vegetables/peppers/grow-your-own",
+      "publisher": "Royal Horticultural Society",
+      "kind": "society",
+      "access": "fetched",
+      "retrievedOn": "2026-12-22",
+      "lang": "en"
+    },
+    {
+      "id": "rhs-chilli-pepper-grow-your-own",
+      "title": "RHS: how to grow chillies",
+      "url": "https://www.rhs.org.uk/vegetables/chilli-pepper/grow-your-own",
+      "publisher": "Royal Horticultural Society",
+      "kind": "society",
+      "access": "fetched",
+      "retrievedOn": "2026-12-22",
+      "lang": "en"
+    }
+  ],
+  "entries": [
+    {
+      "schemaVersion": 1,
+      "id": "capsicum-annuum",
+      "taxon": {
+        "scientificName": "Capsicum annuum"
+      },
+      "names": {
+        "common": [
+          {
+            "lang": "en-GB",
+            "name": "Pepper",
+            "primary": true
+          },
+          {
+            "lang": "en-GB",
+            "name": "Sweet pepper"
+          },
+          {
+            "lang": "en-GB",
+            "name": "Bell pepper"
+          },
+          {
+            "lang": "en-GB",
+            "name": "Chilli pepper"
+          },
+          {
+            "lang": "en-GB",
+            "name": "Chilli"
+          },
+          {
+            "lang": "en-GB",
+            "name": "Cayenne pepper"
+          },
+          {
+            "lang": "en-GB",
+            "name": "Ornamental pepper"
+          },
+          {
+            "lang": "es",
+            "name": "Pimiento",
+            "primary": true,
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "es",
+            "name": "Pimiento morrón",
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "es",
+            "name": "Chile",
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "es",
+            "name": "Guindilla",
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "es",
+            "name": "Ají",
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "it",
+            "name": "Peperone",
+            "primary": true,
+            "translation": {
+              "status": "machine"
+            }
+          },
+          {
+            "lang": "it",
+            "name": "Peperoncino",
+            "translation": {
+              "status": "machine"
+            }
+          }
+        ],
+        "synonyms": []
+      },
+      "care": {
+        "floweringMonths": {
+          "value": [6, 7, 8],
+          "source": "ncsu-capsicum-annuum",
+          "confidence": "from_knowledge_verify"
+        },
+        "needsPollination": {
+          "value": true,
+          "source": "author",
+          "confidence": "from_knowledge_verify"
+        },
+        "engineMethod": "interval",
+        "restSeasonFactor": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown"
+        },
+        "dryToleranceDays": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown",
+          "unit": "days"
+        },
+        "wetToleranceDays": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown",
+          "unit": "days"
+        },
+        "temperatureC": {
+          "value": {
+            "min": 12,
+            "max": 30
+          },
+          "unit": "C",
+          "source": "rhs-peppers-grow-your-own",
+          "corroboratedBy": ["rhs-chilli-pepper-grow-your-own"],
+          "confidence": "checked"
+        },
+        "humidityPercent": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown",
+          "unit": "%"
+        },
+        "rootDepthClass": {
+          "value": null,
+          "source": null,
+          "confidence": "unknown"
+        },
+        "habit": {
+          "value": "upright",
+          "source": "ncsu-capsicum-annuum",
+          "confidence": "from_knowledge_verify"
+        },
+        "wateringStyle": {
+          "value": "keep_moist",
+          "source": "rhs-peppers-grow-your-own",
+          "corroboratedBy": ["rhs-chilli-pepper-grow-your-own", "ncsu-capsicum-annuum"],
+          "confidence": "checked"
+        },
+        "baseIntervalDays": {
+          "value": 2,
+          "unit": "days",
+          "source": "author",
+          "confidence": "guess"
+        },
+        "wateringTip": {
+          "lang": "en-GB",
+          "text": "Keep the compost evenly moist and check pots daily in hot weather; flower buds may drop if the plant gets too dry."
+        },
+        "light": {
+          "value": "direct",
+          "source": "ncsu-capsicum-annuum",
+          "corroboratedBy": ["rhs-peppers-grow-your-own", "rhs-chilli-pepper-grow-your-own"],
+          "confidence": "checked"
+        },
+        "matureSizeCm": {
+          "value": {
+            "height": 60,
+            "spread": 30
+          },
+          "unit": "cm",
+          "source": "rhs-peppers-grow-your-own",
+          "corroboratedBy": ["ncsu-capsicum-annuum"],
+          "confidence": "checked"
+        },
+        "growthRate": {
+          "value": "medium",
+          "source": "ncsu-capsicum-annuum",
+          "confidence": "checked"
+        },
+        "placement": {
+          "value": ["indoor", "pot_outdoor", "ground"],
+          "source": "rhs-peppers-grow-your-own",
+          "corroboratedBy": ["rhs-chilli-pepper-grow-your-own", "ncsu-capsicum-annuum"],
+          "confidence": "checked"
+        },
+        "lifecycle": {
+          "value": "annual",
+          "source": "ncsu-capsicum-annuum",
+          "confidence": "from_knowledge_verify"
+        },
+        "droughtTolerance": {
+          "value": "none",
+          "source": "rhs-peppers-grow-your-own",
+          "corroboratedBy": ["rhs-chilli-pepper-grow-your-own"],
+          "confidence": "from_knowledge_verify"
+        },
+        "sunNeed": {
+          "value": "full",
+          "source": "ncsu-capsicum-annuum",
+          "corroboratedBy": ["rhs-peppers-grow-your-own", "rhs-chilli-pepper-grow-your-own"],
+          "confidence": "checked"
+        },
+        "soilPreference": {
+          "value": "moist",
+          "source": "rhs-peppers-grow-your-own",
+          "corroboratedBy": ["rhs-chilli-pepper-grow-your-own", "ncsu-capsicum-annuum"],
+          "confidence": "from_knowledge_verify"
+        },
+        "wateringTipGround": {
+          "lang": "en-GB",
+          "text": "Water steadily through the summer and mulch thickly to cut moisture loss; dry spells make the flower buds drop."
+        }
+      },
+      "toxicity": {
+        "status": "unknown",
+        "agents": [],
+        "exposures": [],
+        "sources": []
+      },
+      "tags": {
+        "curated": ["indoor", "outdoor_pot", "ground", "edible", "tender", "full_sun"]
+      },
+      "provenance": {
+        "notes": "One entry for sweet peppers and the chillies of this species; some chillies, such as Scotch Bonnet, are other Capsicum species. Watering conflict: NC State calls it drought-tolerant but also asks for evenly moist soil, and RHS (both pages) asks for steady moisture, so none is stored for drought tolerance. Temperature: RHS minimum night temperature 12 C, fruiting falls above 30 C. Humidity: RHS says high, with no figure, so unknown. Life cycle: NC State lists annual and describes a frost-tender perennial; RHS says chillies can be overwintered in the warm. No RHS hardiness rating read; tender. Toxicity unknown: no page read grades the plant for people or pets. NC State lists no poison facts for it, which is not a finding that it is harmless, and hot fruit contains capsaicin. The ASPCA page named ornamental pepper is about Solanum pseudocapsicum, another plant, so it was not used to grade this one; it is listed only as a page read, for the look-alike note. Pollination: no page read covers it, so the flag is author knowledge to verify: the flower pollinates itself and sets better when shaken or brushed indoors. The flag cannot say that shaking is enough and no second flower is needed. How to tell the look-alike apart is author knowledge. Es and it names are machine drafts. Flowering: NC State gives bloom time summer, stored as months 6 to 8 by the season rule (README)."
+      },
+      "sourcesRead": [
+        "https://plants.ces.ncsu.edu/plants/capsicum-annuum/",
+        "https://www.rhs.org.uk/vegetables/peppers/grow-your-own",
+        "https://www.rhs.org.uk/vegetables/chilli-pepper/grow-your-own",
+        "https://www.aspca.org/pet-care/aspca-poison-control/toxic-and-non-toxic-plants/ornamental-pepper"
+      ],
+      "lookAlikes": [
+        {
+          "name": "Jerusalem or winter cherry (Solanum pseudocapsicum), also sold as ornamental pepper",
+          "tell": "Round, cherry-like orange-red berries, never long or pointed pods, and no peppery smell when cut."
+        }
+      ],
+      "lookAlikeNote": "Jerusalem cherry is poisonous to cats and dogs, with seizures and shock possible, and its berries must not be eaten.",
+      "photos": [],
+      "links": []
+    }
+  ]
+}

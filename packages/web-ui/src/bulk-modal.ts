@@ -7,6 +7,7 @@
 import { CommonsPhotos, type Fetcher } from "@green-garden/providers";
 import { getLocale } from "@green-garden/i18n";
 import { spaceView, type AppData } from "@green-garden/storage";
+import { openBrowserStorage } from "./garden-file.ts";
 import {
   advance,
   bulkDraftText,
@@ -43,7 +44,7 @@ const PLACEMENTS: readonly Placement[] = ["indoor", "outdoor_pot", "ground"];
 
 export function createBulkModal(host: ModalHost): { open(): void } {
   const fetcher: Fetcher = (url) => window.fetch(url);
-  const commons = new CommonsPhotos(fetcher, window.localStorage);
+  const commons = new CommonsPhotos(fetcher, openBrowserStorage(() => window.localStorage).kv);
   const photos = new Map<string, PhotoInfo>();
   let state: BulkState = startBulk();
   let restored = false;

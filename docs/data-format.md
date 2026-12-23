@@ -35,8 +35,27 @@ is `packages/storage/src/exchange.ts`; the current version is `VERSION` there.
 A file import is the user choosing to bring data in, so refusing a bad entry with a warning is fine. A
 store load runs on every start and is followed by a save, so anything dropped on load is lost for good.
 On a fatal problem (unparseable text, wrong format, higher version) the old text is backed up first and
-`store.lastLoad` carries the issues and the backup key for the UI to tell the user. Saves can fail
-(quota, storage error) and throw; the caller reports it.
+`store.lastLoad` carries the issues and the backup key for the UI to tell the user. The same text is copied
+once, however often it is loaded. With no room for the copy the load still works, `lastLoad.copyFailed` says
+so and `save()` refuses until `confirmOverwrite()`. Saves can fail (quota, storage error) and throw; the
+caller reports it.
+
+## What the web page keeps in the browser
+
+| Key | Holds |
+|---|---|
+| `green-garden` | The garden, in the export format. |
+| `green-garden.backup-<timestamp>` | A stored text that could not be read or came from a newer version, byte for byte. |
+| `green-garden.before-import` | The garden the last import replaced: `{ on, before, text }`. `text` is that garden in the export format, `on` the day and `before` is `import`, or `undo` once the import was undone. |
+
+- **Nothing is saved over a damaged or newer garden** until the person chooses to overwrite it. "Leave it"
+  keeps saving off, and the page says so for as long as that lasts.
+- **Several tabs share one garden.** Before a save, and before a click acts, a tab reads what another tab has
+  saved and puts its own change on top (`packages/web-ui/src/rebase.ts`). Different changes are both kept; on
+  the same field the later save wins; two new records with the same ID both stay, one under a new ID.
+- **A save that fails stays on screen** with a way to try again and a download, until a save works.
+- **An import keeps one copy**, until the next import. Undoing swaps the two gardens, so the undo can be undone.
+  With no room for the copy, nothing is imported. The copy stays in this browser and is not in the export.
 
 ## Versions
 

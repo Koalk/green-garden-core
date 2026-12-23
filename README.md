@@ -24,6 +24,7 @@ mise install        # once: toolchain
 mise run dev        # web UI on http://localhost:5173 and the home network
 mise run check      # all CI gates
 mise run layout-check # headless Chrome layout check of the web UI (needs Chrome or Edge; CHROME to point at one)
+mise run storage-check # headless Chrome check that no edit is lost in silence (two tabs, full storage, import undo)
 mise run preview-build # static preview of the web UI in dist/static (see below)
 mise tasks          # list every task
 ```

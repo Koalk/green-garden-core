@@ -65,6 +65,11 @@ description = "Headless Chrome check of the static preview at 390 and 1440 px (b
 depends = ["install"]
 run = "node scripts/static-check.mjs"
 
+[tasks.storage-check]
+description = "Headless Chrome check that the web page never loses an edit in silence: two tabs, full or blocked storage, import undo, a damaged garden (needs Chrome or Edge), its own CI step"
+depends = ["install"]
+run = "node scripts/storage-check.mjs"
+
 [tasks.weather-smoke]
 description = "Live smoke test of the rain sources (Open-Meteo, Environment Agency): calls the real services once, not part of check"
 depends = ["install"]

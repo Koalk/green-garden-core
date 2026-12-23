@@ -5,12 +5,19 @@
  * PROVISIONAL: layout, wording and the single-page structure are the simplest thing that
  * lets every function be exercised; none of it is a design decision.
  */
-import { LoadGate, loadBannerHtml, loadBannerState } from "./load-banner.ts";
+import { loadBannerHtml, loadBannerState } from "./load-banner.ts";
+import {
+  GARDEN_KEY,
+  GardenFile,
+  importSwapHtml,
+  openBrowserStorage,
+  saveFailedHtml,
+} from "./garden-file.ts";
+import { rebase } from "./rebase.ts";
 import { askHomePending, cancelHomePending, type HomePending } from "./home-pending.ts";
 import { RemoteBackend } from "@green-garden/client";
 import { type LogOutcome, type PlanResult, type SunPlace } from "@green-garden/engine";
 import {
-  BrowserStore,
   exportData,
   earlierWateringRange,
   homeLatitude,
@@ -159,16 +166,15 @@ import {
   windowsFor,
 } from "./view.ts";
 
-const store = new LoadGate(new BrowserStore(window.localStorage));
-let data: AppData = store.load();
+const browser = openBrowserStorage(() => window.localStorage);
+const file = new GardenFile(browser.kv, browser.blocked);
+const gate = file.gate;
+let data: AppData = file.load();
 {
   // Choices an earlier build kept in this browser move into the data once.
   const adopted = adoptLegacyCardState(data, readLegacyCardState());
-  if (adopted !== undefined) {
-    data = adopted;
-    if (!store.readOnly) store.save(data);
-  }
-  dropLegacyCardState();
+  if (adopted !== undefined) data = file.save(adopted);
+  if (!file.failed && !gate.readOnly) dropLegacyCardState();
 }
 let today = localIsoDate(new Date());
 /** An old `#holidays` link (the tab is now Planning) is rewritten in place, no history entry. */
@@ -238,7 +244,7 @@ const notice = createNotice(
 
 // The optional server: when one is chosen, every change is also sent to it. The browser copy stays
 // as the cache, and a stale save is refused by the server rather than overwriting another device.
-let syncConfig = isStaticPreview() ? undefined : loadSyncConfig(window.localStorage);
+let syncConfig = isStaticPreview() ? undefined : loadSyncConfig(browser.kv);
 let sync: SyncSession | undefined;
 function startSync(config: SyncConfig | undefined): void {
   syncConfig = config;
@@ -256,6 +262,8 @@ function startSync(config: SyncConfig | undefined): void {
 startSync(syncConfig);
 
 function reportSync(status: SyncStatus): void {
+  // "Saved in this browser only" would be wrong while the save here has failed too.
+  if (file.failed && status === "unreachable") return;
   const key = syncMessageKey(status);
   if (key !== undefined) notice.show(t(key));
 }
@@ -319,7 +327,7 @@ function refreshWeather(): void {
 function adopt(next: AppData, message: string): void {
   data = next;
   notice.clear();
-  store.save(data);
+  file.replace(data);
   render();
   notice.show(message);
   refreshWeather();
@@ -330,14 +338,59 @@ function reportConnected(r: Connected): void {
   else if (r.kind === "failed") reportSync(r.status);
 }
 
-function commit(next: AppData, message = ""): void {
-  data = next;
-  notice.clear();
-  store.save(data);
-  render();
-  notice.show(message);
-  if (sync !== undefined && !store.readOnly) void sync.push(data).then(reportSync);
+/** Tells the server, when one is chosen, about the garden just put in place here. */
+function pushToServer(): void {
+  if (sync !== undefined && !gate.readOnly) void sync.push(data).then(reportSync);
 }
+
+/**
+ * Saves a change made to `data`. If another tab saved meanwhile, the change goes on top of that copy.
+ * The message says it worked, so it only shows when it did; otherwise the banner in the header stays.
+ */
+function commit(next: AppData, message = ""): void {
+  data = file.save(next);
+  notice.clear();
+  render();
+  notice.show(file.failed || gate.readOnly ? "" : message);
+  pushToServer();
+}
+
+/** Takes over what another tab saved. True when there was something. */
+function catchUp(): boolean {
+  const before = data;
+  data = file.catchUp(data);
+  return data !== before;
+}
+
+/** Whether something typed or chosen on the page is not saved yet: a redraw would wipe it. */
+function halfFilled(): boolean {
+  if (document.querySelector("dialog[open]") !== null) return true;
+  return [...(root?.querySelectorAll("input, select, textarea") ?? [])].some((el) => {
+    if (el instanceof HTMLSelectElement) {
+      const first = [...el.options].findIndex((o) => o.defaultSelected);
+      return el.selectedIndex !== Math.max(first, 0);
+    }
+    if (el instanceof HTMLInputElement && (el.type === "checkbox" || el.type === "radio")) {
+      return el.checked !== el.defaultChecked;
+    }
+    const field = el as HTMLInputElement | HTMLTextAreaElement;
+    return field.value !== field.defaultValue;
+  });
+}
+
+// Fires in the other tabs of this browser. `data` stays what the page shows: with a form half filled,
+// the other tab's copy waits for the next action.
+window.addEventListener("storage", (ev) => {
+  if (ev.key === GARDEN_KEY && !halfFilled() && catchUp()) render(false);
+});
+
+/** Overwriting the only copy there is needs a second yes. */
+const mayOverwrite = (): boolean =>
+  gate.lastLoad?.copyFailed !== true || window.confirm(t("loadBanner.confirmNoCopy"));
+
+/** Whether a plant, room or draft with this ID is there. */
+const isThere = (d: AppData, id: string): boolean =>
+  [...d.plants, ...d.rooms, ...(d.drafts ?? [])].some((x) => x.id === id);
 
 /**
  * Saves a change that may put a plant outdoors. While no climate is set, the first outdoor plant waits
@@ -349,7 +402,7 @@ function commitPlants(next: AppData, message = "", then?: () => void): void {
     return;
   }
   homeDraft = draftFromSettings(data.settings);
-  homePending = { next, message, ...(then === undefined ? {} : { then }) };
+  homePending = { from: data, next, message, ...(then === undefined ? {} : { then }) };
   render();
 }
 
@@ -681,6 +734,7 @@ function dataSection(): string {
     <form data-form="import"><label>${esc(t("data.import"))}
     <input type="file" name="file" accept="application/json,.json" required></label>
     <button type="submit">${esc(t("data.importButton"))}</button></form>
+    ${importSwapHtml(gate.readOnly ? undefined : file.importCopy())}
     ${serverOnlyHtml(`${syncHtml(syncConfig)}
     ${remindersHtml(data)}
     <h3>${esc(t("ha.heading"))}</h3>
@@ -715,7 +769,8 @@ function applyLocale(d: AppData = data): void {
   document.title = t("app.documentTitle");
 }
 
-function render(): void {
+/** `savePins` is off when another tab's save caused the redraw: two tabs must not answer each other. */
+function render(savePins = true): void {
   const app = root;
   if (app === null) return;
   applyLocale();
@@ -723,8 +778,10 @@ function render(): void {
   // plant cannot move it.
   const pinned = pinPreLeave(data, today);
   if (pinned !== data) {
-    data = pinned;
-    store.save(data);
+    // Pins are worked out again on every start, so a failed save of them alone is no news.
+    const before = file.failed;
+    data = savePins ? file.save(pinned) : pinned;
+    if (!before) file.failed = false;
   }
   const plan = currentPlan();
   app.innerHTML = `
@@ -738,7 +795,8 @@ function render(): void {
         (id) =>
           `<button role="tab" id="tab-${id}" aria-selected="${id === tab}" aria-controls="panel" data-action="tab" data-tab="${id}">${esc(t(`tab.${id}`))}</button>`,
       ).join(" ")}</div>
-      ${store.bannerDismissed ? loadBannerHtml({ ...loadBannerState(store.lastLoad, data), banner: undefined }) : loadBannerHtml(loadBannerState(store.lastLoad, data))}
+      ${loadBannerHtml(loadBannerState(gate.lastLoad, data, gate))}
+      ${file.failed ? saveFailedHtml() : ""}
       ${notice.text() === "" ? "" : `<p role="status" class="notice">${esc(notice.text())}</p>`}
     </header>
     <div role="tabpanel" id="panel" aria-labelledby="tab-${tab}">${panel(plan)}</div>`;
@@ -778,6 +836,20 @@ const onClick = (ev: Event): void => {
     render();
   }
   if (el === null) return;
+  // The click is about to act on the garden: first take over what another tab saved.
+  const before = data;
+  const caughtUp = catchUp();
+  const id = el.dataset["id"];
+  if (caughtUp && id !== undefined && isThere(before, id) && !isThere(data, id)) {
+    render();
+    notice.show(t("tabs.gone"), { hold: true });
+    return;
+  }
+  act(el, caughtUp);
+  if (caughtUp) render();
+};
+
+function act(el: HTMLElement, caughtUp: boolean): void {
   const { action, id, outcome, date } = el.dataset;
   switch (action) {
     case "log":
@@ -922,12 +994,33 @@ const onClick = (ev: Event): void => {
       break;
     }
     case "load-overwrite":
-      store.overwrite();
-      store.save(data);
-      render();
+      if (!gate.readOnly) break; // another tab already settled it
+      if (!mayOverwrite()) break;
+      gate.overwrite();
+      commit(data);
       break;
+    case "load-download":
+      download("green-garden-saved.json", "application/json", gate.storedText() ?? "");
+      break;
+    case "save-retry":
+      commit(data, t("save.saved"));
+      break;
+    case "import-swap": {
+      const back = file.swapImport(data, localIsoDate(new Date()));
+      if (back === undefined) {
+        notice.show(t("importCopy.failed"), { hold: true });
+        break;
+      }
+      data = back;
+      render();
+      notice.show(
+        t(file.importCopy()?.before === "import" ? "importCopy.redone" : "importCopy.undone"),
+      );
+      pushToServer();
+      break;
+    }
     case "load-leave":
-      store.leave();
+      gate.leave();
       render();
       break;
     case "tab": {
@@ -1058,6 +1151,12 @@ const onClick = (ev: Event): void => {
       if (date !== undefined) commit(removeAwayDate(data, date));
       break;
     case "sample":
+      // Offered on an empty garden; it must not replace plants another tab has added since.
+      if (caughtUp && spaceView(data).plants.length > 0) {
+        render();
+        notice.show(t("tabs.updated"), { hold: true });
+        break;
+      }
       commit(fixtureData(today), t("notice.sampleLoaded"));
       break;
     case "ics":
@@ -1092,14 +1191,14 @@ const onClick = (ev: Event): void => {
       break;
     }
     case "server-off":
-      saveSyncConfig(window.localStorage, undefined);
+      saveSyncConfig(browser.kv, undefined);
       startSync(undefined);
       notice.clear();
       render();
       notice.show(t("sync.disconnected"));
       break;
   }
-};
+}
 
 root.addEventListener("click", onClick);
 homeRoot.addEventListener("click", onClick);
@@ -1127,6 +1226,10 @@ const onChange = (ev: Event): void => {
   if (homeKind !== undefined) {
     changeHome(homeKind, el);
     return;
+  }
+  // These act at once, like a click: on top of what another tab saved.
+  if (["questionsSetting", "detailQ", "roomLight"].some((k) => el.dataset[k] !== undefined)) {
+    catchUp();
   }
   if (el.dataset["questionsSetting"] !== undefined) {
     commit(setQuestionsSetting(data, el.checked ? "off" : "on"));
@@ -1167,6 +1270,11 @@ const onSubmit = (ev: Event): void => {
   ev.preventDefault();
   const form = ev.target as HTMLFormElement;
   const f = new FormData(form);
+  // Forms that add something work on the newest garden. The others show saved values: what the person
+  // changed is told apart from the garden as shown here, and `commit` puts that on a newer one.
+  if (["earlier", "move", "room", "away", "ha-rooms"].includes(form.dataset["form"] ?? "")) {
+    catchUp();
+  }
   switch (form.dataset["form"]) {
     case "earlier": {
       const id = form.dataset["id"];
@@ -1267,7 +1375,8 @@ const onSubmit = (ev: Event): void => {
     case "home": {
       // Q-K0: the draft holds every choice, the selects only redraw it. A held-back save goes
       // through together with the answer; both values must be there.
-      const base = homePending?.next ?? data;
+      const base =
+        homePending === undefined ? data : rebase(homePending.from, homePending.next, data);
       const saved = saveHome(base, homeDraft);
       if (saved === undefined) {
         notice.show(t("home.notice.incomplete"));
@@ -1324,7 +1433,11 @@ const onSubmit = (ev: Event): void => {
         }
         const n = r.kind === "remote" ? r.data.plants.length : 0;
         if (r.kind === "remote" && !window.confirm(t("sync.replaceConfirm", { n }))) return;
-        saveSyncConfig(window.localStorage, config);
+        try {
+          saveSyncConfig(browser.kv, config);
+        } catch {
+          // no room to remember the server: it is used until this page closes
+        }
         startSync(config);
         if (sync !== undefined) sync.revision = session.revision;
         if (r.kind === "remote") adopt(r.data, t("sync.loaded", { n }));
@@ -1337,20 +1450,29 @@ const onSubmit = (ev: Event): void => {
       break;
     }
     case "import": {
-      const file = f.get("file");
-      if (!(file instanceof File)) break;
-      void file.text().then((content) => {
+      const chosen = f.get("file");
+      if (!(chosen instanceof File)) break;
+      void chosen.text().then((content) => {
         const res = readImportFile(content);
         if (res.data.plants.length === 0 && res.warnings.length > 0) {
           notice.show(t("notice.nothingImported", { reasons: importReasons(res.issues) }));
         } else if (window.confirm(t("confirm.replaceAll", { n: res.data.plants.length }))) {
-          commit(
-            res.data,
+          catchUp(); // the copy kept for the undo is the newest garden
+          if (!file.importOver(data, res.data, localIsoDate(new Date()))) {
+            render();
+            notice.show(t("importCopy.noRoom"), { hold: true });
+            return;
+          }
+          data = res.data;
+          notice.clear();
+          render();
+          notice.show(
             t("notice.imported", {
               n: res.data.plants.length,
               warnings: importReasons(res.issues),
             }),
           );
+          pushToServer();
         }
       });
       break;
@@ -1393,7 +1515,7 @@ const bulkModal = createBulkModal({
 });
 
 render();
-if (sync !== undefined && !store.readOnly) void sync.connect(data).then(reportConnected);
+if (sync !== undefined && !gate.readOnly) void sync.connect(data).then(reportConnected);
 refreshWeather();
 // The server keeps each answer for an hour; asking twice an hour only reads its cache.
 window.setInterval(refreshWeather, 30 * 60_000);

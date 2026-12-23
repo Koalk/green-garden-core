@@ -7,6 +7,8 @@
 import type { AppData } from "@green-garden/storage";
 
 export interface HomePending {
+  /** The garden `next` was made from: another tab may save while the question is open. */
+  from: AppData;
   next: AppData;
   message: string;
   then?: () => void;
@@ -16,6 +18,7 @@ export interface HomePending {
 /** The pending state for Q-K0 opened on its own (a placement chip): `done` learns how it ended. */
 export function askHomePending(data: AppData, done: (answered: boolean) => void): HomePending {
   return {
+    from: data,
     next: data,
     message: "",
     then: () => {

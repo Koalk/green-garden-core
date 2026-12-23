@@ -13,6 +13,7 @@ import {
   type Fetcher,
 } from "@green-garden/providers";
 import { spaceView, type AppData, type Plant } from "@green-garden/storage";
+import { openBrowserStorage } from "./garden-file.ts";
 import { addPlant, updatePlant } from "./actions.ts";
 import {
   deleteDraft,
@@ -114,7 +115,7 @@ export function createPlantModal(host: ModalHost): {
   openDraft(draftId: string): void;
 } {
   const fetcher: Fetcher = (url) => window.fetch(url);
-  const commons = new CommonsPhotos(fetcher, window.localStorage);
+  const commons = new CommonsPhotos(fetcher, openBrowserStorage(() => window.localStorage).kv);
   const photos = new Map<string, PhotoInfo>();
   /** Names handed out by Randomise this session, lower case: a name is never offered twice. */
   const usedNames = new Set<string>();

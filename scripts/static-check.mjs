@@ -9,92 +9,28 @@
 //   - Settings has no weather form, and the Data tab has the export but no server, reminders or
 //     Home Assistant block.
 // Exit 1 on any failure. CHROME points at a browser when it is not found in the usual places.
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
-import { createServer } from "node:http";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { extname, join, normalize } from "node:path";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { connectPage, findChrome, serveStatic } from "./browser-page.mjs";
 import { buildStatic } from "./build-static.mjs";
 import { startChrome } from "./chrome.mjs";
 
-const chrome = [
-  process.env.CHROME,
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-  "/usr/bin/chromium-browser",
-]
-  .filter((p) => p !== undefined)
-  .find((p) => existsSync(p));
-if (chrome === undefined) throw new Error("no Chrome found; set CHROME");
-
+const chrome = findChrome();
 const tmp = mkdtempSync(join(tmpdir(), "gg-static-"));
 process.on("exit", () => rmSync(tmp, { recursive: true, force: true }));
 const out = buildStatic(tmp);
-const TYPES = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".json": "application/json",
-  ".css": "text/css",
-  ".webp": "image/webp",
-};
-const requests = [];
-const server = createServer((req, res) => {
-  const url = req.url ?? "/";
-  requests.push(url);
-  const rel = decodeURIComponent(url.split("?")[0]).replace(/^\/preview\//, "");
-  const full = normalize(join(out, rel === "" ? "index.html" : rel));
-  if (!url.startsWith("/preview/") || !full.startsWith(out) || !existsSync(full)) {
-    res.writeHead(404).end("not found");
-    return;
-  }
-  res.writeHead(200, { "content-type": TYPES[extname(full)] ?? "application/octet-stream" });
-  res.end(readFileSync(full));
-});
-await new Promise((r) => server.listen(0, "127.0.0.1", r));
-const base = `http://127.0.0.1:${server.address().port}/preview/`;
+const server = await serveStatic(out);
+const { base, requests } = server;
 
 const chromeRun = await startChrome(chrome, { prefix: "gg-static-chrome-" }).catch((e) => {
   server.close();
   throw e;
 });
 const { wsUrl, stop: stopChrome } = chromeRun;
-const stopAll = () => {
-  stopChrome();
-  server.close();
-};
-const ws = new WebSocket(wsUrl);
-await new Promise((r) => ws.addEventListener("open", r, { once: true }));
-const problems = [];
-let nextId = 1;
-const waiting = new Map();
-ws.addEventListener("message", (ev) => {
-  const msg = JSON.parse(ev.data);
-  if (msg.method === "Runtime.exceptionThrown") {
-    problems.push(msg.params.exceptionDetails.exception?.description ?? "uncaught exception");
-  } else if (msg.method === "Runtime.consoleAPICalled" && msg.params.type === "error") {
-    problems.push(msg.params.args.map((a) => a.value ?? a.description).join(" "));
-  } else if (msg.method === "Log.entryAdded" && msg.params.entry.level === "error") {
-    problems.push(`${msg.params.entry.text} ${msg.params.entry.url ?? ""}`);
-  }
-  const w = waiting.get(msg.id);
-  if (w === undefined) return;
-  waiting.delete(msg.id);
-  if (msg.error) w.reject(new Error(msg.error.message));
-  else w.resolve(msg.result);
-});
-const send = (method, params = {}) =>
-  new Promise((resolve, reject) => {
-    const id = nextId++;
-    waiting.set(id, { resolve, reject });
-    ws.send(JSON.stringify({ id, method, params }));
-  });
-const evalIn = async (expression) => {
-  const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-  if (r.exceptionDetails) throw new Error(`${expression}: ${JSON.stringify(r.exceptionDetails)}`);
-  return r.result.value;
-};
+const page = await connectPage(wsUrl);
+const { send, evalIn, problems } = page;
 const go = async (hash) => {
   await evalIn(`location.hash = '${hash}'`);
   await sleep(300);
@@ -108,9 +44,6 @@ const check = (size, ok, what) => {
   console.log(`FAIL ${size}: ${what}`);
 };
 try {
-  await send("Page.enable");
-  await send("Runtime.enable");
-  await send("Log.enable");
   for (const [width, height, mobile] of [
     [390, 844, true],
     [1440, 900, false],
@@ -155,8 +88,9 @@ try {
     for (const u of requests.filter((r) => r.includes("/api/"))) check(size, false, `request ${u}`);
   }
 } finally {
-  ws.close();
-  stopAll();
+  page.close();
+  stopChrome();
+  server.close();
 }
 console.log(
   failures === 0

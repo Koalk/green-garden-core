@@ -176,6 +176,41 @@ describe("loading a store is not importing a file", () => {
     assert.equal(kv.items.size, 1);
   });
 
+  it("damaged text with no room for a copy does not stop the load, and is not saved over", () => {
+    const kv = memory("{not json");
+    const put = kv.setItem.bind(kv);
+    kv.setItem = () => {
+      throw new Error("quota");
+    };
+    const store = new BrowserStore(kv, "green-garden", now);
+    const data = store.load();
+    assert.equal(store.lastLoad?.unreadable, true);
+    assert.equal(store.lastLoad.copyFailed, true);
+    assert.equal(store.lastLoad.backupKey, undefined);
+    kv.setItem = put;
+    assert.throws(() => {
+      store.save(data);
+    }, /no copy/);
+    assert.equal(kv.items.get("green-garden"), "{not json");
+  });
+
+  it("tells that something else saved, but not for its own saves or emptied storage", () => {
+    const kv = memory(probeFile());
+    const store = new BrowserStore(kv);
+    store.save(store.load());
+    assert.equal(store.changedElsewhere(), false);
+    kv.setItem("green-garden", probeFile());
+    assert.equal(store.changedElsewhere(), true);
+    store.load();
+    assert.equal(store.changedElsewhere(), false);
+    kv.items.clear();
+    assert.equal(store.changedElsewhere(), false);
+    kv.getItem = () => {
+      throw new Error("denied");
+    };
+    assert.equal(store.changedElsewhere(), false);
+  });
+
   it("a failed save is reported, not swallowed", () => {
     const kv = memory(probeFile());
     kv.setItem = () => {

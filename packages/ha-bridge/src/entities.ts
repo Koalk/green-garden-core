@@ -79,9 +79,9 @@ export function buildSnapshot(data: AppData, today: string, cfg: BridgeConfig): 
   const commands = new Map<string, { plantId: string; action: ButtonAction }>();
   const due: string[] = [];
 
-  for (const p of [...view.plants].sort((a, b) =>
-    a.name < b.name ? -1 : a.name > b.name ? 1 : 0,
-  )) {
+  // A plant that could not be read has no plan, so it gets no entities until it is repaired.
+  const readable = view.plants.filter((p) => p.invalid === undefined);
+  for (const p of readable.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))) {
     const key = slug(p.id);
     const node = `gg_${slug(cfg.space)}_${key}`;
     const device = { identifiers: [node], name: p.name, manufacturer: "Green Garden" };

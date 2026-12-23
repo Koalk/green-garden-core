@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 export { createApp, type App, type AppOptions, type Reply, type Req } from "./app.ts";
-export { SpaceFiles, validSpaceName, type SpaceFile } from "./files.ts";
+export { SpaceFiles, UnreadableSpaceError, validSpaceName, type SpaceFile } from "./files.ts";
 export { listenOptions, parseDotEnv } from "./env.ts";
 export { createHttpServer } from "./http.ts";
 export {

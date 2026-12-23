@@ -71,6 +71,35 @@ describe("client against server", () => {
     assert.deepEqual(retry, { ok: true, revision: 2 });
   });
 
+  it("a plant this build cannot read survives a load and a save", async () => {
+    const plants = [
+      { id: "p1", name: "Fern", style: "keep_moist", intervalDays: 4, logs: [] },
+      { id: "p2", name: "Odd", style: "mist_weekly", intervalDays: 3, logs: [], hue: "red" },
+    ];
+    const put = await app.handle({
+      method: "PUT",
+      path: "/api/spaces/default",
+      headers: { authorization: `Bearer ${TOKEN}`, "if-match": "0" },
+      body: JSON.stringify({ format: "green-garden-export", version: 11, plants, rooms: [] }),
+    });
+    assert.equal(put.status, 200);
+    const a = device();
+    const loaded = await a.load();
+    assert.ok(loaded.ok);
+    assert.deepEqual(
+      loaded.issues.map((i) => i.code),
+      ["import.plantIncomplete"],
+    );
+    assert.deepEqual(await a.save(loaded.data, loaded.revision), { ok: true, revision: 2 });
+    const stored = (await app.files.read("default"))?.data as { plants: Record<string, unknown>[] };
+    assert.deepEqual(
+      stored.plants.map((p) => p["id"]),
+      ["p1", "p2"],
+    );
+    assert.equal(stored.plants[1]?.["style"], "mist_weekly");
+    assert.equal(stored.plants[1]["hue"], "red");
+  });
+
   it("a wrong token is unauthorised", async () => {
     assert.deepEqual(await device("wrong").load(), { ok: false, reason: "unauthorised" });
   });

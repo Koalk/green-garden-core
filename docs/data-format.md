@@ -24,9 +24,11 @@ is `packages/storage/src/exchange.ts`; the current version is `VERSION` there.
    fails validation (an unknown watering style, a missing interval), with all its original keys and an
    `invalid: [codes]` mark. The plan leaves it out; `invalidPlants(data)` lists it so the UI can show it as
    "needs attention" with what is wrong. A build that can read it later drops the mark by itself. A
-   **file** import (no option) may still refuse such a plant, with the warning shown.
+   **file** import (no option) may still refuse such a plant, with the warning shown. Loading from the
+   server (`RemoteBackend`) is a store load: it keeps such plants and returns the issues.
 5. **The server stores the body it was sent** once the format check passes (not a re-serialised copy), so
-   keys it does not know survive there too.
+   keys it does not know survive there too. Only a missing space file is a new garden: a file that is
+   damaged or cannot be read (locked, no permission) answers 500 to every request and is left as it is.
 
 ## Loading a store is not importing a file
 

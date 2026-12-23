@@ -9,6 +9,7 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { FORMAT } from "@green-garden/storage";
 import type { ReminderState } from "./reminders.ts";
 
 export interface SpaceFile {
@@ -25,6 +26,27 @@ export function validSpaceName(name: string): boolean {
   return NAME.test(name);
 }
 
+/**
+ * A space file exists (or may exist) but could not be read. Never treat it as "no file": the next write
+ * would replace a garden that is still there.
+ */
+export class UnreadableSpaceError extends Error {
+  constructor(name: string, why: string, options?: ErrorOptions) {
+    super(`the file of space "${name}" cannot be read: ${why}`, options);
+    this.name = "UnreadableSpaceError";
+  }
+}
+
+type Obj = Record<string, unknown>;
+
+function isObj(v: unknown): v is Obj {
+  return typeof v === "object" && v !== null && !Array.isArray(v);
+}
+
+function isMissing(e: unknown): boolean {
+  return isObj(e) && e["code"] === "ENOENT";
+}
+
 export class SpaceFiles {
   private readonly dir: string;
   private queue: Promise<unknown> = Promise.resolve();
@@ -36,34 +58,46 @@ export class SpaceFiles {
     return join(this.dir, `${name}.json`);
   }
 
+  /** The space, or undefined when it has no file yet; throws `UnreadableSpaceError` for anything else. */
   async read(name: string): Promise<SpaceFile | undefined> {
+    let text: string;
     try {
-      const raw: unknown = JSON.parse(await readFile(this.path(name), "utf8"));
-      if (typeof raw !== "object" || raw === null) return undefined;
-      const o = raw as Record<string, unknown>;
-      const revision = o["revision"];
-      if (typeof revision !== "number" || !Number.isInteger(revision) || revision < 0) {
-        return undefined;
-      }
-      const feedToken = o["feedToken"];
-      return {
-        revision,
-        ...(typeof feedToken === "string" ? { feedToken } : {}),
-        data: o["data"],
-      };
-    } catch {
-      return undefined;
+      text = await readFile(this.path(name), "utf8");
+    } catch (e) {
+      if (isMissing(e)) return undefined;
+      const code = isObj(e) && typeof e["code"] === "string" ? e["code"] : "read error";
+      throw new UnreadableSpaceError(name, code, { cause: e });
     }
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch (e) {
+      throw new UnreadableSpaceError(name, "not valid JSON", { cause: e });
+    }
+    if (!isObj(raw)) throw new UnreadableSpaceError(name, "not a space file");
+    const { revision, feedToken, data } = raw;
+    if (typeof revision !== "number" || !Number.isInteger(revision) || revision < 0) {
+      throw new UnreadableSpaceError(name, "no valid revision");
+    }
+    if (feedToken !== undefined && typeof feedToken !== "string") {
+      throw new UnreadableSpaceError(name, "no valid feed token");
+    }
+    if (!isObj(data) || data["format"] !== FORMAT) {
+      throw new UnreadableSpaceError(name, "its data is not an export");
+    }
+    return { revision, ...(feedToken === undefined ? {} : { feedToken }), data };
   }
 
+  /** The spaces that have a file; none when the data directory does not exist yet. */
   async names(): Promise<string[]> {
     try {
       return (await readdir(this.dir))
         .filter((f) => f.endsWith(".json"))
         .map((f) => f.slice(0, -".json".length))
         .filter(validSpaceName);
-    } catch {
-      return [];
+    } catch (e) {
+      if (isMissing(e)) return [];
+      throw e;
     }
   }
 

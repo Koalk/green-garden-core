@@ -12,7 +12,13 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { WeatherService } from "@green-garden/providers";
 import { emptyData, exportData, importData, makePlan, planToIcs } from "@green-garden/storage";
 import { localDate } from "./clock.ts";
-import { SpaceFiles, newFeedToken, validSpaceName, type SpaceFile } from "./files.ts";
+import {
+  SpaceFiles,
+  UnreadableSpaceError,
+  newFeedToken,
+  validSpaceName,
+  type SpaceFile,
+} from "./files.ts";
 
 export interface Req {
   readonly method: string;
@@ -136,8 +142,16 @@ export function createApp(options: AppOptions): App {
 
   /** The watering plan of the space owning `token`, as the same `.ics` the UI exports. */
   async function feed(token: string): Promise<Reply> {
+    let unreadable: UnreadableSpaceError | undefined;
     for (const name of await files.names()) {
-      const file = await files.read(name);
+      let file: SpaceFile | undefined;
+      try {
+        file = await files.read(name);
+      } catch (e) {
+        if (!(e instanceof UnreadableSpaceError)) throw e;
+        unreadable = e;
+        continue;
+      }
       if (file?.feedToken === undefined || !sameSecret(file.feedToken, token)) continue;
       const data = importData(JSON.stringify(file.data)).data;
       const today = localDate(options.now());
@@ -150,6 +164,8 @@ export function createApp(options: AppOptions): App {
         body,
       };
     }
+    // The link may belong to a garden that cannot be read just now: do not call it gone.
+    if (unreadable !== undefined) throw unreadable;
     return json(404, { error: "not found" });
   }
 
@@ -174,17 +190,17 @@ export function createApp(options: AppOptions): App {
     return json(200, await options.weather.report({ lat, lon }, today));
   }
 
-  async function handle(req: Req): Promise<Reply> {
+  async function route(req: Req): Promise<Reply> {
     if (req.method === "OPTIONS") return { status: 204, headers: CORS, body: "" };
-    const route = req.path.split("?")[0] ?? "";
-    if (route === "/api/weather") {
+    const path = req.path.split("?")[0] ?? "";
+    if (path === "/api/weather") {
       if (!authorised(req)) return json(401, { error: "unauthorised" });
       if (req.method !== "GET") return json(405, { error: "method not allowed" });
       return weather(req.path.split("?")[1] ?? "");
     }
-    const feedMatch = /^\/calendar\/([A-Za-z0-9_-]+)\.ics$/.exec(route)?.[1];
+    const feedMatch = /^\/calendar\/([A-Za-z0-9_-]+)\.ics$/.exec(path)?.[1];
     if (feedMatch !== undefined) return req.method === "GET" ? feed(feedMatch) : json(405, {});
-    const tokenSpace = /^\/api\/spaces\/([^/]+)\/feed-token$/.exec(route)?.[1];
+    const tokenSpace = /^\/api\/spaces\/([^/]+)\/feed-token$/.exec(path)?.[1];
     if (tokenSpace !== undefined) {
       if (!validSpaceName(tokenSpace)) return json(404, { error: "not found" });
       if (!authorised(req)) return json(401, { error: "unauthorised" });
@@ -193,7 +209,7 @@ export function createApp(options: AppOptions): App {
       }
       return json(405, { error: "method not allowed" });
     }
-    const space = /^\/api\/spaces\/([^/]+)$/.exec(route)?.[1];
+    const space = /^\/api\/spaces\/([^/]+)$/.exec(path)?.[1];
     if (space !== undefined) {
       if (!validSpaceName(space)) return json(404, { error: "not found" });
       if (!authorised(req)) return json(401, { error: "unauthorised" });
@@ -202,6 +218,16 @@ export function createApp(options: AppOptions): App {
       return json(405, { error: "method not allowed" });
     }
     return json(404, { error: "not found" });
+  }
+
+  /** A space file that exists but cannot be read answers 500, and nothing is written. */
+  async function handle(req: Req): Promise<Reply> {
+    try {
+      return await route(req);
+    } catch (e) {
+      if (e instanceof UnreadableSpaceError) return json(500, { error: "stored data unreadable" });
+      throw e;
+    }
   }
 
   return { handle, files };

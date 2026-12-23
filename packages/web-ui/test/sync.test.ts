@@ -89,7 +89,7 @@ describe("server connection settings", () => {
 describe("SyncSession", () => {
   it("uploads local data when the server is empty", async () => {
     const { b, saves } = backend(
-      { ok: true, data: emptyData(), revision: 0 },
+      { ok: true, data: emptyData(), revision: 0, issues: [] },
       { ok: true, revision: 1 },
     );
     const s = new SyncSession(b);
@@ -100,7 +100,7 @@ describe("SyncSession", () => {
 
   it("offers the server's data when it already has some", async () => {
     const { b, saves } = backend(
-      { ok: true, data: withFern, revision: 5 },
+      { ok: true, data: withFern, revision: 5, issues: [] },
       { ok: true, revision: 6 },
     );
     const s = new SyncSession(b);
@@ -112,7 +112,7 @@ describe("SyncSession", () => {
 
   it("pushes with the last known revision and tracks the new one", async () => {
     const { b, saves } = backend(
-      { ok: true, data: withFern, revision: 5 },
+      { ok: true, data: withFern, revision: 5, issues: [] },
       { ok: true, revision: 6 },
     );
     const s = new SyncSession(b);
@@ -124,7 +124,7 @@ describe("SyncSession", () => {
 
   it("reports a conflict and keeps the old revision", async () => {
     const { b } = backend(
-      { ok: true, data: withFern, revision: 5 },
+      { ok: true, data: withFern, revision: 5, issues: [] },
       { ok: false, reason: "conflict", revision: 7 },
     );
     const s = new SyncSession(b);
@@ -134,7 +134,10 @@ describe("SyncSession", () => {
   });
 
   it("pull takes the server's data and revision, the way out of a conflict", async () => {
-    const { b } = backend({ ok: true, data: withFern, revision: 7 }, { ok: true, revision: 8 });
+    const { b } = backend(
+      { ok: true, data: withFern, revision: 7, issues: [] },
+      { ok: true, revision: 8 },
+    );
     const s = new SyncSession(b);
     const r = await s.pull();
     assert.equal(r.kind, "remote");

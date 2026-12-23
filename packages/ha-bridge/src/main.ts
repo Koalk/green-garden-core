@@ -32,6 +32,7 @@ if (!settings.ok) {
   process.exit(1);
 }
 
+// `init` carries the abort signal of `RemoteBackend`'s request timeout.
 const fetchFn: FetchFn = async (url, init) => {
   const res = await fetch(url, init);
   return { status: res.status, text: () => res.text() };

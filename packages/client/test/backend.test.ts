@@ -106,4 +106,46 @@ describe("RemoteBackend", () => {
     const backend = new RemoteBackend({ url: "http://localhost:1", token: "x", fetchFn });
     assert.deepEqual(await backend.load(), { ok: false, reason: "invalid" });
   });
+
+  it("calls data that is not an export invalid, not an empty garden", async () => {
+    const { fetchFn } = fake(200, { revision: 3, data: { plants: [] } });
+    const backend = new RemoteBackend({ url: "http://localhost:1", token: "x", fetchFn });
+    assert.deepEqual(await backend.load(), { ok: false, reason: "invalid" });
+  });
+});
+
+describe("RemoteBackend timeout", () => {
+  const never = new Promise<never>(() => undefined);
+  const backendWith = (fetchFn: FetchFn): RemoteBackend =>
+    new RemoteBackend({ url: "http://localhost:1", token: "x", fetchFn, timeoutMs: 20 });
+
+  it("gives up on a request that never answers, and aborts it", async () => {
+    const signals: (AbortSignal | undefined)[] = [];
+    const backend = backendWith((_url, init) => {
+      signals.push(init.signal);
+      return never;
+    });
+    assert.deepEqual(await backend.load(), { ok: false, reason: "unreachable" });
+    assert.deepEqual(await backend.save(withPlant, 3), { ok: false, reason: "unreachable" });
+    assert.deepEqual(
+      signals.map((s) => s?.aborted),
+      [true, true],
+    );
+  });
+
+  it("gives up when the answer starts but its body never ends", async () => {
+    const backend = backendWith(() => Promise.resolve({ status: 200, text: () => never }));
+    assert.deepEqual(await backend.load(), { ok: false, reason: "unreachable" });
+  });
+
+  it("does not abort a request that answered in time", async () => {
+    let signal: AbortSignal | undefined;
+    const backend = backendWith((_url, init) => {
+      signal = init.signal;
+      return Promise.resolve({ status: 200, text: () => Promise.resolve('{"revision":4}') });
+    });
+    assert.deepEqual(await backend.save(withPlant, 3), { ok: true, revision: 4 });
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    assert.equal(signal?.aborted, false);
+  });
 });

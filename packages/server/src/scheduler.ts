@@ -8,7 +8,7 @@
  */
 import { importData, type ReminderSettings } from "@green-garden/storage";
 import { localDate, localMinutes } from "./clock.ts";
-import type { SpaceFiles } from "./files.ts";
+import type { SpaceFile, SpaceFiles } from "./files.ts";
 import type { MailTransport } from "./mail.ts";
 import { dueReminder, recordSent } from "./reminders.ts";
 
@@ -30,7 +30,13 @@ export async function runReminderTick(deps: TickDeps): Promise<TickResult> {
   const errors: string[] = [];
   const today = localDate(deps.now);
   for (const space of await deps.files.names()) {
-    const file = await deps.files.read(space);
+    let file: SpaceFile | undefined;
+    try {
+      file = await deps.files.read(space);
+    } catch (e) {
+      errors.push(`${space}: ${e instanceof Error ? e.message : "read failed"}`);
+      continue;
+    }
     if (file === undefined) continue;
     const data = importData(JSON.stringify(file.data)).data;
     const settings = data.settings.reminders;

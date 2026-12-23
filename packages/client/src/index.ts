@@ -2,6 +2,7 @@
 
 export {
   LocalBackend,
+  REQUEST_TIMEOUT_MS,
   RemoteBackend,
   type Backend,
   type BackendFailure,

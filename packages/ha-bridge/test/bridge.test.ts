@@ -2,8 +2,13 @@
 
 import assert from "node:assert/strict";
 import { beforeEach, describe, it } from "node:test";
-import type { Backend, LoadResult, SaveResult } from "@green-garden/client";
-import { emptyData, type AppData } from "@green-garden/storage";
+import {
+  RemoteBackend,
+  type Backend,
+  type LoadResult,
+  type SaveResult,
+} from "@green-garden/client";
+import { emptyData, exportData, type AppData } from "@green-garden/storage";
 import { Bridge, type HaTransport, type Msg } from "../src/index.ts";
 
 const NOW = new Date(2026, 10, 2, 9, 0);
@@ -33,7 +38,7 @@ class FakeBackend implements Backend {
   failLoad: "unreachable" | undefined;
   load(): Promise<LoadResult> {
     if (this.failLoad !== undefined) return Promise.resolve({ ok: false, reason: this.failLoad });
-    return Promise.resolve({ ok: true, data: this.data, revision: this.revision });
+    return Promise.resolve({ ok: true, data: this.data, revision: this.revision, issues: [] });
   }
   save(data: AppData, base: number): Promise<SaveResult> {
     if (this.conflicts > 0 || base !== this.revision) {
@@ -167,5 +172,31 @@ describe("HA bridge", () => {
     transport.handler?.(WATERED, "PRESS");
     await bridge.idle();
     assert.equal(backend.saves.length, 1);
+  });
+
+  it("a server that stops answering ends the press with an error and saves nothing", async () => {
+    const methods: string[] = [];
+    const stuck = new Bridge({
+      backend: new RemoteBackend({
+        url: "http://localhost:1",
+        token: "x",
+        timeoutMs: 20,
+        fetchFn: (_url, init) => {
+          methods.push(init.method);
+          if (methods.length > 1) return new Promise<never>(() => undefined);
+          const body = JSON.stringify({
+            revision: 3,
+            data: JSON.parse(exportData(world())) as unknown,
+          });
+          return Promise.resolve({ status: 200, text: () => Promise.resolve(body) });
+        },
+      }),
+      transport,
+      config: { space: "default", discoveryPrefix: "homeassistant" },
+      now: () => NOW,
+    });
+    await stuck.start();
+    assert.deepEqual(await stuck.press(WATERED, "PRESS"), { ok: false, reason: "unreachable" });
+    assert.deepEqual(methods, ["GET", "GET"], "no PUT was sent");
   });
 });

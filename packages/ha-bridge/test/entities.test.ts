@@ -150,4 +150,14 @@ describe("HA entities for plants", () => {
     const office = buildSnapshot(two, TODAY, { ...cfg, space: "default", spaceId: "office" });
     assert.ok(office.states.some((m) => m.topic.includes("/p9/")));
   });
+
+  it("leaves out a plant that could not be read: it has no plan and no buttons", () => {
+    const s = buildSnapshot(world({ invalid: ["import.plantIncomplete"] }), TODAY, cfg);
+    assert.ok(!s.discovery.some((m) => m.topic.includes("gg_default_p1/")));
+    assert.ok(s.discovery.some((m) => m.topic.includes("gg_default_p2/")));
+    assert.deepEqual(
+      [...s.commands.values()].map((c) => c.plantId),
+      ["p2", "p2"],
+    );
+  });
 });

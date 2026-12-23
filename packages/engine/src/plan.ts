@@ -206,6 +206,15 @@ function track(input: PlanInput, ctx: Context): { tracked: Tracked[]; reminderOn
     });
     // A rain event sorts after anything a person logged the same day.
     dated.sort((a, b) => a.day - b.day || a.rank - b.rank);
+    // PROVISIONAL: a last watering dated after today (a slip in the date) gives way to the waterings that
+    // were logged; without this it would hide them, and the plant, until that day.
+    if (
+      initial.last !== undefined &&
+      initial.last > ctx.today &&
+      dated.some((d) => d.entry?.outcome === "done")
+    ) {
+      state = { ...state, last: undefined };
+    }
     for (const ev of dated) {
       if (ev.moveTo !== undefined) {
         state = moved(ev.moveTo, state, ev.day, ctx.climate);

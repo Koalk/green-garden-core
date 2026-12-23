@@ -109,15 +109,17 @@ export function compute(cfg: Config, st: State, ref: Day, climate: Climate): Com
   const bandLow = last + b.low;
   const bandHigh = last + b.high;
   let anchor = st.anchor ?? last + interval;
-  // PROVISIONAL: the ideal schedule restarts when the plant was watered earlier than its tolerance
-  // allows. (It no longer restarts at a season change: the interval ramps, so nothing jumps.)
-  if (anchor - b.earlyDays > bandHigh) anchor = last + interval;
   // PROVISIONAL: a cycle the plant went through unwatered is skipped, not owed.
   let missedCycles = 0;
   while (anchor + b.lateDays < bandLow) {
     anchor += interval;
     missedCycles += 1;
   }
+  // PROVISIONAL: the ideal schedule restarts at the last watering when no date on it fits the band: the
+  // plant was watered earlier than its tolerance allows, or so late that skipping the missed cycle
+  // lands past the band. This keeps `earliest` at or before `latest`. (A season change does not
+  // restart it: the interval ramps, so nothing jumps.)
+  if (anchor - b.earlyDays > bandHigh) anchor = last + interval;
   let earliest = Math.max(bandLow, anchor - b.earlyDays);
   // An assumed fact widens the window at its end only: a start that never moves cannot cause overwatering.
   let latest = Math.min(bandHigh, anchor + b.lateDays) + cfg.marginDays;
@@ -169,8 +171,6 @@ export function applyLog(
   const c = compute(cfg, st, date, climate);
   switch (outcome) {
     case "done": {
-      // The ideal schedule steps by one interval and never moves otherwise.
-      const anchor = c.anchor + intervalAt(cfg, st, date, climate);
       let adj = st.adj;
       let streak = st.streak + 1;
       // PROVISIONAL: after 3 waterings in a row the learned adjustment decays by 1.
@@ -178,6 +178,15 @@ export function applyLog(
         adj -= Math.sign(adj);
         streak = 0;
       }
+      // An entry on or before the last watering on record (the user corrected that date) still counts
+      // for the learning, but it is not a newer watering: the last watering and the snooze stay, and the
+      // ideal date only follows the learned interval.
+      if (st.last !== undefined && date <= st.last) {
+        const kept = st.anchor === undefined ? undefined : st.anchor + (adj - st.adj);
+        return { ...st, anchor: kept, adj, streak };
+      }
+      // The ideal schedule steps by one interval and never moves otherwise.
+      const anchor = c.anchor + intervalAt(cfg, st, date, climate);
       return { last: date, anchor, adj, streak, notBefore: undefined };
     }
     case "still_wet": {

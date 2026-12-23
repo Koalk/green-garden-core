@@ -150,7 +150,10 @@ export interface PlantInput {
   readonly placementHistory?: readonly PlacementEntry[];
   /** Plain reminder only, no windows (air plants in v1). */
   readonly reminderOnly?: boolean;
-  /** Log entries after the state above, oldest first. */
+  /**
+   * Log entries, oldest first. A `done` on or before `lastWatered` only teaches: it does not move the last
+   * watering back.
+   */
   readonly logs?: readonly LogEntry[];
   /**
    * The replay state as of a cutoff day (`YYYY-MM-DD`), so older entries can be dropped. Entries and

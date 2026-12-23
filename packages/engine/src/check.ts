@@ -10,7 +10,7 @@
  * Raise this when a change to the replay rules or the schedule maths would move a next date for
  * data that did not change, so a device on the old rules can tell.
  */
-export const ENGINE_VERSION = 1;
+export const ENGINE_VERSION = 2;
 
 /**
  * A whole number from 0 to 65535 worked out from the plant's ID, its next date (`YYYY-MM-DD`) and

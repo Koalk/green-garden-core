@@ -168,6 +168,9 @@ person:
   from the device's clock the removal is also kept as a tombstone, so merging with a copy that still holds
   the entry does not bring it back. Entries from before version 11 have no `id` and cannot be undone this
   way.
+- **A corrected `lastWatered` stands.** A `done` entry dated on or before `lastWatered` still counts for the
+  learned adjustment, but does not move the last watering back or the schedule on; a later one does both. A
+  `lastWatered` after today gives way to the `done` entries up to today, when there are any.
 - **A checkpoint seeds the replay.** With `checkpoint: { cutoff, seed }`, entries and moves dated before
   `cutoff` (and weather rows before it) are ignored, and the replay starts from `seed`: `lastWatered`,
   `anchor`, `adjustmentDays`, `doneStreak` and `notBefore`, each optional. The seed replaces the plant's own

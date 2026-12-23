@@ -1,0 +1,82 @@
+{
+  "name": "absence-40-days",
+  "description": "Plants watered on 10 June, the day someone comes back after 40 days without a watering. Missed cycles are skipped, not owed, and every window lies inside its band.",
+  "why": "Ideal dates step by the interval from 1 May; one whose tolerance ends before the band is skipped. dry-21 (early 2, late 7): band 29 June to 8 July; 12 June is skipped, 3 July allows 1 to 10 July, so 1 to 8 July. moist-15 (early 4, late 2): band 21 to 27 June; 15 June is skipped, 30 June allows 26 June to 2 July, so 26 to 27 June. moist-16 (early 4, late 2): band 22 to 28 June; 18 June is skipped and 4 July opens on 30 June, after the band, so the schedule restarts at 26 June: 22 to 28 June. top-7 (early 2, late 2): band 15 to 19 June; 12 June is skipped, 19 June allows 17 to 21 June, so 17 to 19 June. Hand-computed.",
+  "input": {
+    "today": "2026-06-10",
+    "plants": [
+      {
+        "id": "dry-21",
+        "style": "let_fully_dry",
+        "intervalDays": 21,
+        "lastWatered": "2026-05-01",
+        "logs": [
+          {
+            "date": "2026-06-10",
+            "outcome": "done"
+          }
+        ]
+      },
+      {
+        "id": "moist-15",
+        "style": "keep_moist",
+        "intervalDays": 15,
+        "lastWatered": "2026-05-01",
+        "logs": [
+          {
+            "date": "2026-06-10",
+            "outcome": "done"
+          }
+        ]
+      },
+      {
+        "id": "moist-16",
+        "style": "keep_moist",
+        "intervalDays": 16,
+        "lastWatered": "2026-05-01",
+        "logs": [
+          {
+            "date": "2026-06-10",
+            "outcome": "done"
+          }
+        ]
+      },
+      {
+        "id": "top-7",
+        "style": "let_top_dry",
+        "intervalDays": 7,
+        "lastWatered": "2026-05-01",
+        "logs": [
+          {
+            "date": "2026-06-10",
+            "outcome": "done"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "windows": [
+      {
+        "plantId": "dry-21",
+        "earliest": "2026-07-01",
+        "latest": "2026-07-08"
+      },
+      {
+        "plantId": "moist-15",
+        "earliest": "2026-06-26",
+        "latest": "2026-06-27"
+      },
+      {
+        "plantId": "moist-16",
+        "earliest": "2026-06-22",
+        "latest": "2026-06-28"
+      },
+      {
+        "plantId": "top-7",
+        "earliest": "2026-06-17",
+        "latest": "2026-06-19"
+      }
+    ]
+  }
+}

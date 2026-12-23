@@ -1,0 +1,33 @@
+{
+  "name": "corrected-last-watered-older-log",
+  "description": "A 7-day plant with a watering logged on 5 December, then the last watering corrected to 22 December. The older entry does not move the last watering back.",
+  "why": "let_top_dry, I=7: early 2, late 2. Last watering 22 December, ideal date 29 December, band and ideal tolerance both 27 to 31 December. Alone on the plan the plant is watered on the last day of its window. Hand-computed; the result equals the same plant without the entry.",
+  "input": {
+    "today": "2026-12-22",
+    "plants": [
+      {
+        "id": "p",
+        "style": "let_top_dry",
+        "intervalDays": 7,
+        "lastWatered": "2026-12-22",
+        "logs": [
+          {
+            "date": "2026-12-05",
+            "outcome": "done"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "windows": [
+      {
+        "plantId": "p",
+        "earliest": "2026-12-27",
+        "latest": "2026-12-31",
+        "overdueDays": 0
+      }
+    ],
+    "issues": []
+  }
+}

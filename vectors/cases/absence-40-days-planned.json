@@ -1,0 +1,85 @@
+{
+  "name": "absence-40-days-planned",
+  "description": "Forty away days in a row, 5 June to 14 July, marked in advance. The plant is watered on the first day back and the schedule carries on from there.",
+  "why": "keep_moist, I=16: early 4, late 2, wet tolerance 4. Watered 1 June, window 13 to 19 June, all away. The last free day, 4 June, is 9 days early, more than the wet tolerance, so there is no watering before leaving. First free day after: 15 July, 26 days late. The schedule restarts there: ideal 31 July, window 27 July to 2 August; alone on the plan the plant takes the last day. Hand-computed.",
+  "fn": "planDays",
+  "input": {
+    "today": "2026-06-02",
+    "horizonDays": 70,
+    "plants": [
+      {
+        "id": "moist-16",
+        "style": "keep_moist",
+        "intervalDays": 16,
+        "lastWatered": "2026-06-01"
+      }
+    ],
+    "prefs": {
+      "unavailableDates": [
+        "2026-06-05",
+        "2026-06-06",
+        "2026-06-07",
+        "2026-06-08",
+        "2026-06-09",
+        "2026-06-10",
+        "2026-06-11",
+        "2026-06-12",
+        "2026-06-13",
+        "2026-06-14",
+        "2026-06-15",
+        "2026-06-16",
+        "2026-06-17",
+        "2026-06-18",
+        "2026-06-19",
+        "2026-06-20",
+        "2026-06-21",
+        "2026-06-22",
+        "2026-06-23",
+        "2026-06-24",
+        "2026-06-25",
+        "2026-06-26",
+        "2026-06-27",
+        "2026-06-28",
+        "2026-06-29",
+        "2026-06-30",
+        "2026-07-01",
+        "2026-07-02",
+        "2026-07-03",
+        "2026-07-04",
+        "2026-07-05",
+        "2026-07-06",
+        "2026-07-07",
+        "2026-07-08",
+        "2026-07-09",
+        "2026-07-10",
+        "2026-07-11",
+        "2026-07-12",
+        "2026-07-13",
+        "2026-07-14"
+      ]
+    }
+  },
+  "expected": {
+    "plants": [
+      {
+        "plantId": "moist-16",
+        "waterings": [
+          {
+            "date": "2026-07-15",
+            "windowEarliest": "2026-06-13",
+            "windowLatest": "2026-06-19",
+            "inWindow": false,
+            "reason": "away_days"
+          },
+          {
+            "date": "2026-08-02",
+            "windowEarliest": "2026-07-27",
+            "windowLatest": "2026-08-02",
+            "inWindow": true,
+            "reason": "joined_group"
+          }
+        ]
+      }
+    ]
+  }
+}

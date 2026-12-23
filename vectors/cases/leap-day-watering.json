@@ -1,0 +1,42 @@
+{
+  "name": "leap-day-watering",
+  "description": "A plant watered on 29 February 2028, with an older entry before a corrected last watering, and a plant whose window spans the leap day.",
+  "why": "let_top_dry, I=7: early 2, late 2. Watered 29 February: ideal 7 March, window 5 to 9 March; the entry of 20 February is older and does not count. Watered 24 February: ideal 2 March (24 + 7 days, with 29 February one of them), window 29 February to 4 March. Hand-computed; in a common year the second window would start on 1 March.",
+  "input": {
+    "today": "2028-02-29",
+    "plants": [
+      {
+        "id": "on-leap-day",
+        "style": "let_top_dry",
+        "intervalDays": 7,
+        "lastWatered": "2028-02-29",
+        "logs": [
+          {
+            "date": "2028-02-20",
+            "outcome": "done"
+          }
+        ]
+      },
+      {
+        "id": "over-leap-day",
+        "style": "let_top_dry",
+        "intervalDays": 7,
+        "lastWatered": "2028-02-24"
+      }
+    ]
+  },
+  "expected": {
+    "windows": [
+      {
+        "plantId": "on-leap-day",
+        "earliest": "2028-03-05",
+        "latest": "2028-03-09"
+      },
+      {
+        "plantId": "over-leap-day",
+        "earliest": "2028-02-29",
+        "latest": "2028-03-04"
+      }
+    ]
+  }
+}

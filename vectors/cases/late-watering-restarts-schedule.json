@@ -1,0 +1,48 @@
+{
+  "name": "late-watering-restarts-schedule",
+  "description": "Two 21-day plants watered late (keep_moist 8 days, let_fully_dry 10 days). The next window lies inside the band and does not end before it starts.",
+  "why": "keep_moist, I=21: early 5, late 2, band 16 to 23 days after 30 May = 15 to 22 June. The old schedule gives 12 June (its tolerance ends 14 June, before the band) and then 3 July (its tolerance starts 28 June, after the band), so no date on it fits and it restarts: ideal 20 June, window 15 to 22 June. let_fully_dry, I=21: early 2, late 7, band 19 to 28 days after 1 June = 20 to 29 June. The old schedule gives 12 June (ends 19 June) and 3 July (starts 1 July), so it restarts: ideal 22 June, window 20 to 29 June. Hand-computed.",
+  "input": {
+    "today": "2026-06-01",
+    "plants": [
+      {
+        "id": "dry",
+        "style": "let_fully_dry",
+        "intervalDays": 21,
+        "lastWatered": "2026-05-01",
+        "logs": [
+          {
+            "date": "2026-06-01",
+            "outcome": "done"
+          }
+        ]
+      },
+      {
+        "id": "moist",
+        "style": "keep_moist",
+        "intervalDays": 21,
+        "lastWatered": "2026-05-01",
+        "logs": [
+          {
+            "date": "2026-05-30",
+            "outcome": "done"
+          }
+        ]
+      }
+    ]
+  },
+  "expected": {
+    "windows": [
+      {
+        "plantId": "dry",
+        "earliest": "2026-06-20",
+        "latest": "2026-06-29"
+      },
+      {
+        "plantId": "moist",
+        "earliest": "2026-06-15",
+        "latest": "2026-06-22"
+      }
+    ]
+  }
+}

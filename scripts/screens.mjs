@@ -4,10 +4,9 @@
 //   node scripts/screens.mjs <set> <out-dir> [base-url]
 // <set> is one of the shot lists below. Every shot is taken at desktop (900) and phone (390, `phone-`
 // prefix) width, light and dark. CHROME overrides the browser path.
-import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { startChrome } from "./chrome.mjs";
 
 /** Load the sample garden (every shot starts on an empty store), then show `hash`. */
 const sample = (hash) => [
@@ -397,34 +396,13 @@ const CANDIDATES = [
 const chrome = CANDIDATES.find((p) => existsSync(p));
 if (chrome === undefined) throw new Error("no Chrome found; set CHROME");
 
-const port = 9300 + Math.floor(Math.random() * 500);
-const profile = mkdtempSync(join(tmpdir(), "gg-screens-"));
-const proc = spawn(chrome, [
-  "--headless=new",
-  `--remote-debugging-port=${port}`,
-  `--user-data-dir=${profile}`,
-  "--no-first-run",
-  "--hide-scrollbars",
-  "about:blank",
-]);
-
+const { wsUrl, stop: stopChrome } = await startChrome(chrome, {
+  prefix: "gg-screens-",
+  extra: ["--hide-scrollbars"],
+});
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function pageSocket() {
-  for (let i = 0; i < 50; i++) {
-    try {
-      const list = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-      const page = list.find((t) => t.type === "page");
-      if (page !== undefined) return page.webSocketDebuggerUrl;
-    } catch {
-      // Chrome is still starting
-    }
-    await sleep(200);
-  }
-  throw new Error("Chrome did not open a page");
-}
-
-const ws = new WebSocket(await pageSocket());
+const ws = new WebSocket(wsUrl);
 await new Promise((r) => ws.addEventListener("open", r, { once: true }));
 let nextId = 1;
 const waiting = new Map();
@@ -491,5 +469,5 @@ try {
   }
 } finally {
   ws.close();
-  proc.kill();
+  stopChrome();
 }

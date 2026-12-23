@@ -5,10 +5,8 @@
 // Desktop 1440x900: a button, text input, select and date input on Today, Plants (Add plant dialog)
 // and Planning each have font size == body font size and height <= 2.4 x font size.
 // Phone 390x844: the same controls keep at least 44 px height. Exit 1 on any failure.
-import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { startChrome } from "./chrome.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:5181/";
 const chrome = [
@@ -22,26 +20,8 @@ const chrome = [
   .find((p) => existsSync(p));
 if (chrome === undefined) throw new Error("no Chrome found; set CHROME");
 
-const port = 9300 + Math.floor(Math.random() * 500);
-const proc = spawn(chrome, [
-  "--headless=new",
-  `--remote-debugging-port=${port}`,
-  `--user-data-dir=${mkdtempSync(join(tmpdir(), "gg-ctl-"))}`,
-  "--no-first-run",
-  "about:blank",
-]);
+const { wsUrl, stop: stopChrome } = await startChrome(chrome, { prefix: "gg-ctl-" });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-let wsUrl;
-for (let i = 0; i < 50 && wsUrl === undefined; i++) {
-  try {
-    const list = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-    wsUrl = list.find((t) => t.type === "page")?.webSocketDebuggerUrl;
-  } catch {
-    // still starting
-  }
-  if (wsUrl === undefined) await sleep(200);
-}
-if (wsUrl === undefined) throw new Error("Chrome did not open a page");
 const ws = new WebSocket(wsUrl);
 await new Promise((r) => ws.addEventListener("open", r, { once: true }));
 let nextId = 1;
@@ -156,7 +136,7 @@ try {
   }
 } finally {
   ws.close();
-  proc.kill();
+  stopChrome();
 }
 if (failures.length > 0) {
   console.error(`${failures.length} failure(s):\n` + failures.join("\n"));

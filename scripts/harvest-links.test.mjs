@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // unit tests for the link-harvest helpers. Fixtures only; nothing here touches the network.
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -138,8 +138,9 @@ test("collectFromIndex walks pagination once and collects detail links", async (
   assert.equal(seen.length, 3);
 });
 
-test("fetcher: waits between requests, caches, stops at 429 and at the cap", async () => {
+test("fetcher: waits between requests, caches, stops at 429 and at the cap", async (t) => {
   const dir = mkdtempSync(join(tmpdir(), "hl-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
   const sleeps = [];
   const calls = [];
   const respond = (status) => async (u) => (

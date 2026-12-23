@@ -2,10 +2,10 @@
 // unit tests for the source-page cache helpers. Saved HTML fixtures only; nothing here touches the network.
 // check-no-network: fixture-urls
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, test } from "node:test";
 import {
   SOURCES,
   fetchPlant,
@@ -126,13 +126,20 @@ test("parsePlantArg: first item the scientific name, two-word latin items synony
   });
 });
 
+const dirs = [];
+const tempDir = () => {
+  dirs.push(mkdtempSync(join(tmpdir(), "s196-")));
+  return dirs.at(-1);
+};
+after(() => dirs.forEach((d) => rmSync(d, { recursive: true, force: true })));
+
 const respond = (map) => async (url) => {
   if (!(url in map)) return { url, status: 404, body: "" };
   return { url, status: 200, body: map[url] };
 };
 
 test("fetchPlant caches a matching page as .html and .txt and writes manifest rows", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "s196-"));
+  const dir = tempDir();
   const get = respond({
     "https://plants.ces.ncsu.edu/plants/lantana-camara/": fx("ncsu-lantana.html"),
   });
@@ -148,7 +155,7 @@ test("fetchPlant caches a matching page as .html and .txt and writes manifest ro
 });
 
 test("fetchPlant does not cache a page that names another plant (ASPCA tulip page for lantana)", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "s196-"));
+  const dir = tempDir();
   const get = respond({ [ASPCA + "lantana"]: fx("aspca-unrelated.html") });
   const rows = await fetchPlant({ get, sources: [SOURCES.aspca], plant: lantana, cacheRoot: dir });
   assert.equal(rows[0].match, "none");
@@ -157,7 +164,7 @@ test("fetchPlant does not cache a page that names another plant (ASPCA tulip pag
 });
 
 test("fetchPlant: ASPCA match comes from the Scientific Name line and stops after the first hit", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "s196-"));
+  const dir = tempDir();
   const asked = [];
   const get = async (url) => {
     asked.push(url);
@@ -169,7 +176,7 @@ test("fetchPlant: ASPCA match comes from the Scientific Name line and stops afte
 });
 
 test("fetchPlant follows a search result and records both the search and the page", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "s196-"));
+  const dir = tempDir();
   const detail =
     "https://plantfinder.mobot.org/PlantFinderDetails.aspx?taxonid=287443&isprofile=0&basic=lantana%20camara";
   const get = respond({
@@ -188,7 +195,7 @@ test("fetchPlant follows a search result and records both the search and the pag
 });
 
 test("fetchPlant: a 429 stops that site, reports where, and keeps the rows so far", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "s196-"));
+  const dir = tempDir();
   const get = async (url) => {
     if (url.includes("ncsu")) return { url, status: 200, body: fx("ncsu-lantana.html") };
     throw Object.assign(new Error(`HTTP 429 at ${url}`), { code: "HTTP429", url });
@@ -211,7 +218,7 @@ test("fetchPlant: a 429 stops that site, reports where, and keeps the rows so fa
 });
 
 test("fetchPlant skips a site that already hit 429 earlier in the run", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "s196-"));
+  const dir = tempDir();
   let calls = 0;
   const get = async (url) => {
     calls++;
@@ -250,7 +257,7 @@ test("toManifestTsv has the columns and one line per row", () => {
 });
 
 test("fetchPlant: a network error (certificate, reset) is logged as status 0 and the run goes on", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "s196-"));
+  const dir = tempDir();
   const get = async (url) => {
     if (url.includes("mobot"))
       throw Object.assign(new TypeError("fetch failed"), {

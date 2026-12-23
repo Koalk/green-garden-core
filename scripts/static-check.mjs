@@ -29,7 +29,9 @@ const chrome = [
   .find((p) => existsSync(p));
 if (chrome === undefined) throw new Error("no Chrome found; set CHROME");
 
-const out = buildStatic(mkdtempSync(join(tmpdir(), "gg-static-")));
+const tmp = mkdtempSync(join(tmpdir(), "gg-static-"));
+process.on("exit", () => rmSync(tmp, { recursive: true, force: true }));
+const out = buildStatic(tmp);
 const TYPES = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -57,7 +59,7 @@ const chromeRun = await startChrome(chrome, { prefix: "gg-static-chrome-" }).cat
   server.close();
   throw e;
 });
-const { profile, wsUrl, stop: stopChrome } = chromeRun;
+const { wsUrl, stop: stopChrome } = chromeRun;
 const stopAll = () => {
   stopChrome();
   server.close();
@@ -155,13 +157,6 @@ try {
 } finally {
   ws.close();
   stopAll();
-  await sleep(500);
-  try {
-    rmSync(out, { recursive: true, force: true });
-    rmSync(profile, { recursive: true, force: true });
-  } catch {
-    // Chrome may still hold its profile for a moment; the temp folders are not in the repo
-  }
 }
 console.log(
   failures === 0

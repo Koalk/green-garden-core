@@ -3,8 +3,8 @@
 // --remote-debugging-port=0 (it picks a free port itself, so no guessing and no clashes) and the port
 // is read from DevToolsActivePort in the profile folder. On failure the error says why: the wait, Chrome's
 // exit code and the last lines of its stderr.
-import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -64,13 +64,29 @@ export function chromeArgs({
     "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
     "--no-first-run",
+    "--disable-component-update",
     ...(ci ? ["--no-sandbox", "--disable-dev-shm-usage"] : []),
     ...extra,
     "about:blank",
   ];
 }
 
+// A killed Chrome holds some of its files for a moment longer (EPERM on Windows), so try for a few
+// seconds. rmSync's own maxRetries gives up too early. A folder still held after that stays: that
+// must not turn a finished run into a failed one.
+function removeProfile(profile) {
+  for (let i = 0; i < 25; i++) {
+    try {
+      rmSync(profile, { recursive: true, force: true });
+      return;
+    } catch {
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 200);
+    }
+  }
+}
+
 // Starts Chrome and resolves with { proc, profile, wsUrl, stop }. Throws the readable error if it never opens a page.
+// stop() kills Chrome and deletes the profile folder. It also runs when the process exits without it.
 export async function startChrome(
   chrome,
   { prefix = "gg-chrome-", extra = [], timeoutMs = START_TIMEOUT_MS } = {},
@@ -88,9 +104,13 @@ export async function startChrome(
     exitCode = code ?? -1;
   });
   const stop = () => {
-    if (process.platform === "win32") spawn("taskkill", ["/PID", String(proc.pid), "/T", "/F"]);
-    else proc.kill();
+    process.off("exit", stop);
+    // Synchronous, because nothing asynchronous runs in an exit handler.
+    if (process.platform === "win32") spawnSync("taskkill", ["/PID", String(proc.pid), "/T", "/F"]);
+    else proc.kill("SIGKILL");
+    removeProfile(profile);
   };
+  process.on("exit", stop);
   const fail = () => {
     stop();
     return new Error(failureMessage({ timeoutMs, exitCode, stderr }));

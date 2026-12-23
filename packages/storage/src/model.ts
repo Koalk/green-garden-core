@@ -11,6 +11,7 @@ import {
   type StartFacts,
   type SunRange,
 } from "@green-garden/engine";
+import type { ValueNotRead } from "./unread.ts";
 
 /** A plant as the app stores it: the engine's input plus what a person needs to recognise it. */
 /** The space every plant, room and draft belongs to unless the user makes another (D-20). */
@@ -29,6 +30,8 @@ export interface Space {
   readonly awayStamps?: { readonly [date: string]: string };
   /** Away days that were removed, with the stamp of the removal, so the removal wins over older adds. */
   readonly awayTombstones?: { readonly [date: string]: string };
+  /** Values this build cannot read, kept for the next export (in memory only). */
+  readonly valuesNotRead?: readonly ValueNotRead[];
 }
 
 /** Where a plant field's value came from. `user` is the only source a rematch never replaces. */
@@ -150,6 +153,8 @@ export interface Plant extends PlantInput {
   readonly deleted?: true;
   /** The state as of a cutoff day; logs before the cutoff are ignored. Kept, written by nothing yet. */
   readonly checkpoint?: PlantCheckpoint;
+  /** Values this build cannot read, kept for the next export (in memory only). */
+  readonly valuesNotRead?: readonly ValueNotRead[];
 }
 
 /** Stamp of the last change per field name. */
@@ -202,6 +207,8 @@ export interface PlantDraft {
   readonly fields: Readonly<Record<string, string>>;
   /** The plant being edited when the draft was made from an Edit, if any. */
   readonly plantId?: string;
+  /** Values this build cannot read, kept for the next export (in memory only). */
+  readonly valuesNotRead?: readonly ValueNotRead[];
 }
 
 export interface Room {
@@ -220,6 +227,8 @@ export interface Room {
   readonly stamps?: Stamps;
   /** Deleted: the record stays so the deletion can sync; `stamps.deleted` says when. */
   readonly deleted?: true;
+  /** Values this build cannot read, kept for the next export (in memory only). */
+  readonly valuesNotRead?: readonly ValueNotRead[];
 }
 
 /** Who lives with the plants; the toxicity text speaks to them. */
@@ -300,6 +309,8 @@ export interface Settings {
   readonly weather?: WeatherSettings;
   /** "off" switches the "!" and the pushed questions off for every plant; absent means on. */
   readonly questions?: "on" | "off";
+  /** Values this build cannot read, kept for the next export (in memory only). */
+  readonly valuesNotRead?: readonly ValueNotRead[];
 }
 
 /**
@@ -348,6 +359,8 @@ export interface AppData {
   readonly settings: Settings;
   /** Sharing state of this device; added on load when missing. */
   readonly sync?: SyncBlock;
+  /** Values this build cannot read, kept for the next export (in memory only). */
+  readonly valuesNotRead?: readonly ValueNotRead[];
 }
 
 /** Plants a store load kept but could not read; the UI lists them with what is wrong. */

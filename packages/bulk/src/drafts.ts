@@ -172,6 +172,7 @@ export function plantFromFields(f: Fields, old: Plant | undefined): Omit<Plant, 
     "notBefore",
     "lastRepotted",
     "growthClass",
+    "valuesNotRead",
   ] as const) {
     const v = old?.[k];
     if (v !== undefined) Object.assign(base, { [k]: v });

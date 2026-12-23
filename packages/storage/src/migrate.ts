@@ -26,8 +26,9 @@ const UNSTAMPED_PLANT_KEYS: ReadonlySet<string> = new Set([
   "invalid",
   "placementHistory",
   "checkpoint",
+  "valuesNotRead",
 ]);
-const UNSTAMPED_ROOM_KEYS: ReadonlySet<string> = new Set(["id", "stamps"]);
+const UNSTAMPED_ROOM_KEYS: ReadonlySet<string> = new Set(["id", "stamps", "valuesNotRead"]);
 
 /** Gives every field present without a stamp stamp 0 (older than anything, so any real edit wins). */
 function withZeroStamps<T extends object & { readonly stamps?: { readonly [f: string]: string } }>(

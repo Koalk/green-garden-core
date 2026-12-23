@@ -17,9 +17,9 @@ is `packages/storage/src/exchange.ts`; the current version is `VERSION` there.
    `<key>.backup-<timestamp>` on load and refuses `save()` until `confirmOverwrite()` is called, after the
    user has been told. The server refuses a PUT whose version is lower than the stored one (HTTP 422).
 3. **Import never loses data.** Keys this build does not understand are carried and written back on
-   export: at the top level, on `settings`, on each plant, room and log entry. Known fields stay
-   validated (a bad value is dropped with a warning, as before). The Stories app's `stories` section
-   survives a core round trip this way.
+   export, at every level of the file. A known field with a value this build does not know is kept the
+   same way: see "Values this build does not know". The few things that are not kept are named in a
+   warning. The Stories app's `stories` section survives a core round trip this way.
 4. **A store load never drops a plant.** `importData(text, { keepInvalid: true })` keeps a plant that
    fails validation (an unknown watering style, a missing interval), with all its original keys and an
    `invalid: [codes]` mark. The plan leaves it out; `invalidPlants(data)` lists it so the UI can show it as
@@ -29,6 +29,36 @@ is `packages/storage/src/exchange.ts`; the current version is `VERSION` there.
 5. **The server stores the body it was sent** once the format check passes (not a re-serialised copy), so
    keys it does not know survive there too. Only a missing space file is a new garden: a file that is
    damaged or cannot be read (locked, no permission) answers 500 to every request and is left as it is.
+
+## Values this build does not know
+
+The version rule covers new keys. A new *value* for a known field (another kind of `sun`, another log
+outcome) does not change the version, so two builds of one version can disagree about it. The reader then
+does this:
+
+- **The file keeps the value, the garden does not show it.** The field reads as if it were absent (or at its
+  default: an unknown `hemisphere` reads as north), so the plan and the screens only meet values they know. The
+  original waits beside the record in memory, under `valuesNotRead`, and `exportData` writes it back in its
+  place. `valuesNotRead` is never in a file; the name is reserved. There is no warning, because nothing is lost.
+- **A choice made here wins.** The original goes back only while the field still reads as it did on load.
+  Leaving a field on "not set" or at the default a form does not store is not a choice, so the original stays.
+- **Lists keep their unknown items** (pets, log entries, placement moves, sun ranges, weekdays) whatever
+  happens to the known ones. An unknown log entry moves no schedule.
+- **What was removed stays removed.** Deleting a plant, a batch fill or the reminders takes the values
+  inside with it.
+- **Merging** treats such a value like any other: the later stamp wins.
+
+Named in a warning and not kept: dates, stamps, IDs and checkpoints that cannot be read; a log entry
+without a usable date or outcome; malformed pins, drafts, spaces, rooms and members; a block of the wrong
+shape (`plants` that is not a list); and, because they could hold a password or an exact home point, unknown
+keys inside `reminders` and `weather` and a home point that is not usable. The warning gives the key, never
+the value. A plant with an unknown watering style follows rule 4.
+
+Known values are still tidied without a warning: days are rounded, a latitude loses its sign, overlapping sun
+ranges join, the later of two moves on one day stands, and a measured amount replaces a factor beside it.
+
+Code that writes a garden to a file, a store or another device must use `exportData`. A new field with a fixed
+set of values needs a line in `packages/storage/test/unknown-values.test.ts`; the type check fails without it.
 
 ## Loading a store is not importing a file
 

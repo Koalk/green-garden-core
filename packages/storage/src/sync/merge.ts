@@ -16,6 +16,8 @@
  * Records are handled as loose objects inside this file so keys this build does not know are carried.
  */
 
+import { readRecords } from "../exchange.ts";
+import { NOT_READ_KEY, fileRecord } from "../unread.ts";
 import type { AppData, Plant, Room, Space, SyncBlock, SyncMember } from "../model.ts";
 import { ZERO_STAMP, compareStamps, createClock, parseStamp } from "./clock.ts";
 import { CHECKPOINT_CUTOFF_DAYS, TOMBSTONE_KEEP_DAYS } from "./constants.ts";
@@ -389,6 +391,8 @@ function mergeSpace(a: Space | undefined, b: Space | undefined): Space {
       awayStamps[d] = st;
   }
   const rest: Rec = { ...a, ...b };
+  // Keys this build does not know: the same pick on both devices.
+  for (const [k, v] of Object.entries(a)) if (byCanonical(v, rest[k]) > 0) rest[k] = v;
   delete rest["awayStamps"];
   delete rest["awayTombstones"];
   return {
@@ -432,6 +436,18 @@ function mergeMembers(
   return [...byIndex.values()].sort((x, y) => x.index - y.index);
 }
 
+// ---------- values this build cannot read ----------
+
+const hasSetAside = (d: AppData): boolean =>
+  [...d.spaces, ...d.plants, ...d.rooms].some((r) => NOT_READ_KEY in r);
+
+const inFileForm = (d: AppData): AppData => ({
+  ...d,
+  spaces: d.spaces.map(fileRecord),
+  plants: d.plants.map(fileRecord),
+  rooms: d.rooms.map(fileRecord),
+});
+
 // ---------- the merge ----------
 
 interface Sender {
@@ -454,7 +470,11 @@ function core(
   ) {
     return { doc: local, conflicts: [], remaps: [], ignored: "other-household" };
   }
-  const fixed = resolveCollisions(local, incoming);
+  // Values this build cannot read merge like any other, so they go back in place first.
+  const setAside = hasSetAside(local) || hasSetAside(incoming);
+  const fixed = setAside
+    ? resolveCollisions(inFileForm(local), inFileForm(incoming))
+    : resolveCollisions(local, incoming);
   const a = fixed.local;
   const b = fixed.incoming;
   const tombstones = maxMap(ls?.tombstones, is?.tombstones);
@@ -479,7 +499,11 @@ function core(
   );
 
   const pins = new Map<string, unknown>();
-  for (const p of [...(a.pins ?? []), ...(b.pins ?? [])]) pins.set(canonical(p), p);
+  for (const p of [...(a.pins ?? []), ...(b.pins ?? [])]) {
+    const key = canonical({ plantId: p.plantId, date: p.date });
+    const have = pins.get(key);
+    if (have === undefined || byCanonical(p, have) > 0) pins.set(key, p);
+  }
 
   // What has been seen from each member: the later stamp either copy knows, plus the senders just merged.
   let seen = maxMap(ls?.seen, is?.seen);
@@ -557,7 +581,7 @@ function core(
   const conflicts = ctx.conflicts.sort((p, q) =>
     cmpText(`${p.kind}:${p.id}:${p.field}`, `${q.kind}:${q.id}:${q.field}`),
   );
-  return { doc, conflicts, remaps: fixed.remaps };
+  return { doc: setAside ? readRecords(doc) : doc, conflicts, remaps: fixed.remaps };
 }
 
 /** Who the copies come from, for the watermark of what has been seen. This device's own copies do not count. */
@@ -615,14 +639,17 @@ export function resolve(
   const apply = <T extends { readonly id: string }>(list: readonly T[]): T[] =>
     list.map((r) => {
       if (r.id !== conflict.id) return r;
-      const rec: Rec = { ...(r as unknown as Rec) };
+      const rec: Rec = { ...(fileRecord(r) as unknown as Rec) };
       rec[conflict.field] = value;
       rec["stamps"] = { ...stampsOf(rec), [conflict.field]: stamp };
       return rec as unknown as T;
     });
-  return {
+  const next: AppData = {
     ...doc,
     ...(conflict.kind === "plant" ? { plants: apply(doc.plants) } : { rooms: apply(doc.rooms) }),
     ...(doc.sync === undefined ? {} : { sync: { ...doc.sync, stamp } }),
   };
+  // The chosen value may be one this build cannot read: then it is set aside again.
+  const read = readRecords(inFileForm(next));
+  return hasSetAside(read) ? read : next;
 }

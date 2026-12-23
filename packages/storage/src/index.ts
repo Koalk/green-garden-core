@@ -90,6 +90,7 @@ export {
   type SeasonalCardState,
 } from "./model.ts";
 export { BrowserStore, MemoryStore, type KeyValue, type LoadReport, type Store } from "./store.ts";
+export type { ValueNotRead } from "./unread.ts";
 export { setWeather, weatherSettings } from "./weather-settings.ts";
 export { checkNextDates, nextDateChecks, type EngineMismatch } from "./sync/check.ts";
 export {

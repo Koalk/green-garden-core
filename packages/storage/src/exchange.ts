@@ -3,7 +3,8 @@
 /**
  * Export/import format X5: versioned JSON, same shape in core and app. Import never loses data
  *: keys this build does not know are carried through and written back on export, and the
- * store load keeps a plant it cannot read, marked `invalid`. The version rule is in docs/data-format.md.
+ * store load keeps a plant it cannot read, marked `invalid`. A known field with a value this build does not
+ * know is set aside and written back too (`unread.ts`). The version rule is in docs/data-format.md.
  */
 import {
   parseDate,
@@ -53,6 +54,7 @@ import {
   type SyncMember,
 } from "./model.ts";
 import { isStamp } from "./sync/clock.ts";
+import { fileDocument, fileRecord, notRead, readList, rejectItem } from "./unread.ts";
 import { weatherSettings } from "./weather-settings.ts";
 
 export const FORMAT = "green-garden-export";
@@ -103,7 +105,7 @@ export interface ImportOptions {
 type Warn = (code: string, text: string, params?: ImportIssue["params"]) => void;
 
 export function exportData(data: AppData): string {
-  return JSON.stringify({ format: FORMAT, version: VERSION, ...data }, null, 2);
+  return JSON.stringify({ format: FORMAT, version: VERSION, ...fileDocument(data) }, null, 2);
 }
 
 type Obj = Record<string, unknown>;
@@ -152,6 +154,7 @@ const PLANT_KEYS = [
   "plantSize",
   "sun",
   "groundSoil",
+  "light",
   "directSun",
   "placementHistory",
   "draught",
@@ -229,7 +232,10 @@ function date(v: unknown): string | undefined {
 }
 
 function dateList(v: unknown, warn: Warn, what: string): string[] {
-  if (!Array.isArray(v)) return [];
+  if (!Array.isArray(v)) {
+    if (v !== undefined) warn("import.invalidAwayDate", `${what}: ignored invalid date`);
+    return [];
+  }
   const out: string[] = [];
   for (const d of v as unknown[]) {
     const ok = date(d);
@@ -239,50 +245,68 @@ function dateList(v: unknown, warn: Warn, what: string): string[] {
   return out;
 }
 
-/** Placement history: valid entries only, oldest first; an equal date keeps the later entry. */
-function parsePlacementHistory(v: unknown): PlacementEntry[] | undefined {
-  if (!Array.isArray(v)) return undefined;
-  const entries: { entry: PlacementEntry; day: number; index: number }[] = [];
-  (v as unknown[]).forEach((x, index) => {
-    if (!isObj(x)) return;
-    const on = date(x["on"]);
+/**
+ * Placement history: oldest first; an equal date keeps the later entry. An entry this build cannot read
+ * is left out and noted for the export.
+ */
+function parsePlacementHistory(
+  v: unknown,
+  warn: Warn,
+  label: string,
+): PlacementEntry[] | undefined {
+  const entries = readList(v, (x) => {
+    const on = isObj(x) ? date(x["on"]) : undefined;
     const day = on === undefined ? undefined : parseDate(on);
+    if (!isObj(x) || on === undefined || day === undefined) return undefined;
     const placement = x["placement"];
-    if (on === undefined || day === undefined) return;
-    if (placement !== "indoor" && placement !== "outdoor_pot") return;
+    if (placement !== "indoor" && placement !== "outdoor_pot") return undefined;
+    if (x["sheltered"] !== undefined && typeof x["sheltered"] !== "boolean")
+      warn("import.invalidField", `${label}: ignored invalid sheltered on a move`, {
+        label,
+        field: "placementHistory.sheltered",
+      });
     const sheltered = placement === "outdoor_pot" && x["sheltered"] === true;
-    entries.push({
-      entry: { on, placement, ...(sheltered ? { sheltered: true } : {}) },
-      day,
-      index,
-    });
+    const entry: PlacementEntry = {
+      ...unknownKeys(x, ["on", "placement", "sheltered"]),
+      on,
+      placement,
+      ...(sheltered ? { sheltered: true } : {}),
+    };
+    return { entry, day };
   });
-  entries.sort((a, b) => a.day - b.day || a.index - b.index);
+  entries.sort((a, b) => a.day - b.day);
   const out = entries.filter((e, i) => entries[i + 1]?.day !== e.day).map((e) => e.entry);
   return out.length === 0 ? undefined : out;
 }
 
-/** Direct-sun ranges: whole hours, 0 <= from < to <= 24, sorted, merged, at most 3. [] is a real answer. */
-function parseDirectSun(v: unknown): SunRange[] | undefined {
+/**
+ * Direct-sun ranges: whole hours, 0 <= from < to <= 24, sorted, merged, at most 3. [] is a real answer.
+ * A range this build cannot read is left out and noted for the export.
+ */
+function parseDirectSun(v: unknown, warn: Warn, label: string): SunRange[] | undefined {
   if (!Array.isArray(v)) return undefined;
-  const ranges: SunRange[] = [];
-  for (const x of v as unknown[]) {
-    if (!isObj(x)) continue;
+  const ranges = readList(v, (x): SunRange | undefined => {
+    if (!isObj(x)) return undefined;
     const from = x["from"];
     const to = x["to"];
-    if (typeof from !== "number" || typeof to !== "number") continue;
-    if (!Number.isInteger(from) || !Number.isInteger(to)) continue;
-    if (from < 0 || to > 24 || from >= to) continue;
-    ranges.push({ from, to });
-  }
+    if (typeof from !== "number" || typeof to !== "number") return undefined;
+    if (!Number.isInteger(from) || !Number.isInteger(to)) return undefined;
+    if (from < 0 || to > 24 || from >= to) return undefined;
+    return { ...unknownKeys(x, ["from", "to"]), from, to };
+  });
   ranges.sort((a, b) => a.from - b.from || a.to - b.to);
   const merged: SunRange[] = [];
   for (const r of ranges) {
     const last = merged[merged.length - 1];
     if (last !== undefined && r.from <= last.to)
-      merged[merged.length - 1] = { from: last.from, to: Math.max(last.to, r.to) };
+      merged[merged.length - 1] = { ...r, ...last, to: Math.max(last.to, r.to) };
     else merged.push(r);
   }
+  if (merged.length > 3)
+    warn("import.invalidField", `${label}: kept the first 3 sun ranges`, {
+      label,
+      field: "directSun",
+    });
   return merged.slice(0, 3);
 }
 
@@ -311,11 +335,17 @@ function parsePlant(
     return keepInvalid ? invalidPlant(raw, index, "import.plantIncomplete") : undefined;
   }
   const logs: LogEntry[] = [];
-  if (Array.isArray(raw["logs"])) {
-    for (const l of raw["logs"] as unknown[]) {
+  if (!Array.isArray(raw["logs"])) {
+    if (raw["logs"] !== undefined)
+      warn("import.invalidField", `${label}: ignored invalid logs`, { label, field: "logs" });
+  } else {
+    const rawLogs = raw["logs"] as unknown[];
+    for (const [i, l] of rawLogs.entries()) {
       const d = isObj(l) ? date(l["date"]) : undefined;
       const o = isObj(l) ? OUTCOMES.find((x) => x === l["outcome"]) : undefined;
-      if (d === undefined || o === undefined)
+      if (d !== undefined && o === undefined && isObj(l) && str(l["outcome"]) !== undefined)
+        rejectItem(rawLogs, i);
+      else if (d === undefined || o === undefined)
         warn("import.invalidLog", `${label}: ignored an invalid log entry`, { label });
       else {
         const mm = isObj(l) ? num(l["mm"]) : undefined;
@@ -323,8 +353,9 @@ function parsePlant(
         const by = isObj(l) ? parseMember(l["by"]) : undefined;
         const at = isObj(l) && isStamp(l["at"]) ? l["at"] : undefined;
         if (isObj(l)) {
-          for (const k of ["id", "by", "at"] as const) {
-            const good = k === "id" ? logId : k === "by" ? by : at;
+          const read = { id: logId, by, at, mm: mm !== undefined && mm >= 0 ? mm : undefined };
+          for (const k of ["id", "by", "at", "mm"] as const) {
+            const good = read[k];
             if (l[k] !== undefined && good === undefined)
               warn("import.badLogField", `${label}: ignored invalid ${k} on a log entry`, {
                 label,
@@ -397,9 +428,11 @@ function parsePlant(
   if (sun !== undefined) p.sun = sun;
   const groundSoil = GROUND_SOILS.find((x) => x === raw["groundSoil"]);
   if (groundSoil !== undefined) p.groundSoil = groundSoil;
-  const directSun = parseDirectSun(raw["directSun"]);
+  const light = LIGHTS.find((x) => x === raw["light"]);
+  if (light !== undefined) p.light = light;
+  const directSun = parseDirectSun(raw["directSun"], warn, label);
   if (directSun !== undefined) p.directSun = directSun;
-  const history = parsePlacementHistory(raw["placementHistory"]);
+  const history = parsePlacementHistory(raw["placementHistory"], warn, label);
   if (history !== undefined) p.placementHistory = history;
   const draught = DRAUGHTS.find((x) => x === raw["draught"]);
   if (draught !== undefined) p.draught = draught;
@@ -443,18 +476,27 @@ function parsePlant(
       ...(p.species === undefined ? {} : { species: "catalogue" as const }),
     };
   }
-  return p;
+  const reported = ["logs", "stamps", "invalid"].filter(
+    (k) => k !== "logs" || !Array.isArray(raw["logs"]),
+  );
+  for (const k of ["lastWatered", "anchor", "notBefore", "checkpoint"] as const)
+    if (p[k] === undefined) reported.push(k);
+  return { ...p, ...notRead(raw, p, reported) };
 }
 
 /** A plant that failed validation, kept as it was with a mark saying why (store load only). */
 function invalidPlant(raw: unknown, index: number, code: string): RawPlant {
   const o: Obj = isObj(raw) ? raw : { raw };
   const id = str(o["id"]) ?? `invalid-${index + 1}`;
-  return {
+  const read = {
     ...o,
     id,
     name: str(o["name"]) ?? id,
     logs: Array.isArray(o["logs"]) ? (o["logs"] as LogEntry[]) : [],
+  };
+  return {
+    ...read,
+    ...notRead(o, read, ["id", "invalid"]),
     invalid: [code],
   } as unknown as RawPlant;
 }
@@ -521,9 +563,7 @@ function parseBatch(v: unknown): PlantBatch | undefined {
   if (!isObj(v)) return undefined;
   const id = str(v["id"]);
   if (id === undefined) return undefined;
-  const split = Array.isArray(v["split"])
-    ? (v["split"] as unknown[]).filter((x): x is string => typeof x === "string")
-    : [];
+  const split = readList(v["split"], (x) => (typeof x === "string" ? x : undefined));
   const filled: Record<string, NonNullable<PlantBatch["filled"]>[string]> = {};
   if (isObj(v["filled"])) {
     for (const [q, e] of Object.entries(v["filled"])) {
@@ -580,7 +620,11 @@ function parseStampMap(
   warn: Warn,
   what: string,
 ): { readonly [key: string]: string } | undefined {
-  if (!isObj(v)) return undefined;
+  if (!isObj(v)) {
+    if (v !== undefined)
+      warn("import.badStamp", `${what}: ignored invalid stamps`, { label: what, field: "stamps" });
+    return undefined;
+  }
   const out: Record<string, string> = {};
   for (const [k, x] of Object.entries(v)) {
     if (isStamp(x)) out[k] = x;
@@ -609,13 +653,20 @@ function parseCheckpoint(v: unknown, warn: Warn, label: string): PlantCheckpoint
 
 /** The `sync` block, or undefined when it is missing or has no usable device ID (migration mints one). */
 function parseSync(raw: unknown, warn: Warn): SyncBlock | undefined {
-  if (!isObj(raw)) return undefined;
+  if (!isObj(raw)) {
+    if (raw !== undefined) warn("import.badSync", "ignored a sync block that is not an object");
+    return undefined;
+  }
   const device = parseHexId(raw["device"]);
   if (device === undefined) {
     warn("import.badSync", "ignored a sync block without a valid device ID");
     return undefined;
   }
   const stamp = isStamp(raw["stamp"]) ? raw["stamp"] : "0";
+  if (raw["stamp"] !== undefined && !isStamp(raw["stamp"]))
+    warn("import.badStamp", "sync: ignored an invalid stamp", { label: "sync", field: "stamp" });
+  if (raw["members"] !== undefined && !Array.isArray(raw["members"]))
+    warn("import.badMember", "ignored a member list that is not a list");
   const hh = raw["household"];
   const hhId = isObj(hh) ? parseHexId(hh["id"]) : undefined;
   const hhKey = isObj(hh) ? str(hh["key"]) : undefined;
@@ -626,7 +677,10 @@ function parseSync(raw: unknown, warn: Warn): SyncBlock | undefined {
       warn("import.badMember", "ignored a malformed or duplicate household member");
       continue;
     }
+    if (m["personal"] !== undefined && !isObj(m["personal"]))
+      warn("import.badMember", "ignored a household member's malformed settings");
     members.push({
+      ...unknownKeys(m, ["index", "name", "personal"]),
       index,
       name: str(m["name"]) ?? `Member ${index + 1}`,
       personal: isObj(m["personal"]) ? m["personal"] : {},
@@ -635,7 +689,7 @@ function parseSync(raw: unknown, warn: Warn): SyncBlock | undefined {
   const me = parseMember(raw["me"]);
   const seen = parseStampMap(raw["seen"], warn, "sync");
   const tombstones = parseStampMap(raw["tombstones"], warn, "sync");
-  return {
+  const sync: SyncBlock = {
     ...unknownKeys(raw, ["device", "stamp", "household", "members", "me", "seen", "tombstones"]),
     device,
     stamp,
@@ -645,6 +699,7 @@ function parseSync(raw: unknown, warn: Warn): SyncBlock | undefined {
     ...(seen === undefined ? {} : { seen }),
     ...(tombstones === undefined ? {} : { tombstones }),
   };
+  return { ...sync, ...notRead(raw, sync, ["stamp", "members", "seen", "tombstones"]) };
 }
 
 function parseDrafts(
@@ -672,13 +727,14 @@ function parseDrafts(
     seen.add(id);
     const plantId = isObj(r) ? str(r["plantId"]) : undefined;
     const spaceId = isObj(r) ? str(r["spaceId"]) : undefined;
-    out.push({
+    const draft = {
       id,
       savedOn,
       fields,
       ...(plantId === undefined ? {} : { plantId }),
       ...(spaceId === undefined ? {} : { spaceId }),
-    });
+    };
+    out.push({ ...draft, ...(isObj(r) ? notRead(r, draft) : {}) });
   }
   return out;
 }
@@ -705,13 +761,15 @@ function parseSpaces(raw: unknown, warn: Warn): Space[] {
     seen.add(id);
     const awayStamps = parseStampMap(isObj(r) ? r["awayStamps"] : undefined, warn, id);
     const awayTombstones = parseStampMap(isObj(r) ? r["awayTombstones"] : undefined, warn, id);
-    out.push({
+    const space: Space = {
       id,
       name: (isObj(r) ? str(r["name"]) : undefined) ?? id,
       awayDates: dateList(isObj(r) ? r["awayDates"] : undefined, warn, "away days"),
       ...(awayStamps === undefined ? {} : { awayStamps }),
       ...(awayTombstones === undefined ? {} : { awayTombstones }),
-    });
+    };
+    const reported = ["awayDates", "awayStamps", "awayTombstones"];
+    out.push({ ...space, ...(isObj(r) ? notRead(r, space, reported) : {}) });
   }
   return out;
 }
@@ -724,7 +782,12 @@ function parsePins(raw: unknown, warn: Warn): PinnedWatering[] {
     const when = isObj(p) ? date(p["date"]) : undefined;
     if (plantId === undefined || when === undefined) {
       warn("import.badPin", "ignored a malformed pinned watering");
-    } else out.push({ plantId, date: when });
+    } else
+      out.push({
+        ...(isObj(p) ? unknownKeys(p, ["plantId", "date"]) : {}),
+        plantId,
+        date: when,
+      });
   }
   return out;
 }
@@ -765,16 +828,55 @@ function parseWeather(raw: unknown): WeatherSettings | undefined {
   return weatherSettings(raw["enabled"], num(raw["lat"]), num(raw["lon"]));
 }
 
+/** `raw` cut down to the keys given; the names (never the values) of the others go in a warning. */
+function onlyKeys(raw: Obj, keys: readonly string[], warn: Warn, what: string): Obj {
+  const out: Obj = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (keys.includes(k)) out[k] = v;
+    else warnSetting(warn, `${what}.${k}`);
+  }
+  return out;
+}
+
+function warnSetting(warn: Warn, field: string): void {
+  warn("import.invalidField", `settings: ignored invalid ${field}`, { label: "settings", field });
+}
+
+/**
+ * The reminders and weather blocks as far as they may be kept. An unknown key there could hold a
+ * password or an exact home point, so it is named in a warning and left out; so is a block that cannot be
+ * read at all and a point that is not usable.
+ */
+function keepable(raw: Obj, read: Pick<Settings, "reminders" | "weather">, warn: Warn): Obj {
+  const out: Obj = { ...raw };
+  const reminders = raw["reminders"];
+  delete out["reminders"];
+  if (isObj(reminders) && read.reminders !== undefined) {
+    const smtp = reminders["smtp"] as Obj;
+    out["reminders"] = {
+      ...onlyKeys(reminders, ["enabled", "time", "email", "smtp"], warn, "reminders"),
+      smtp: onlyKeys(smtp, ["host", "port", "user", "secure", "from"], warn, "reminders.smtp"),
+    };
+  } else if (reminders !== undefined) warnSetting(warn, "reminders");
+  const weather = raw["weather"];
+  delete out["weather"];
+  if (isObj(weather) && read.weather !== undefined) {
+    onlyKeys(weather, ["enabled", "lat", "lon"], warn, "weather");
+    for (const k of ["lat", "lon"] as const)
+      if (weather[k] !== undefined && read.weather[k] === undefined)
+        warnSetting(warn, `weather.${k}`);
+  } else if (weather !== undefined) warnSetting(warn, "weather");
+  return out;
+}
+
 function parseSettings(raw: unknown, warn: Warn): Settings {
   const base = emptyData().settings;
   if (!isObj(raw)) return base;
   const prefsRaw = isObj(raw["prefs"]) ? raw["prefs"] : {};
   const weekdays = (v: unknown): number[] =>
-    Array.isArray(v)
-      ? (v as unknown[]).filter(
-          (x): x is number => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 6,
-        )
-      : [];
+    readList(v, (x) =>
+      typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 6 ? x : undefined,
+    );
   const horizon = num(raw["horizonDays"]);
   const locale = str(raw["locale"]);
   const weekStart = num(raw["weekStart"]);
@@ -793,14 +895,12 @@ function parseSettings(raw: unknown, warn: Warn): Settings {
   const climate = CLIMATES.find((c) => c === raw["climate"]);
   const winterMin = WINTER_MINS.find((c) => c === raw["winterMin"]);
   const hh = raw["household"];
-  const pets =
-    isObj(hh) && Array.isArray(hh["pets"])
-      ? PETS.filter((p) => (hh["pets"] as unknown[]).includes(p))
-      : [];
+  const listed = readList(isObj(hh) ? hh["pets"] : undefined, (x) => PETS.find((p) => p === x));
+  const pets = PETS.filter((p) => listed.includes(p));
   const household: Household | undefined = isObj(hh)
     ? { pets, ...(hh["children"] === true ? { children: true } : {}) }
     : undefined;
-  return {
+  const settings: Settings = {
     ...unknownKeys(raw, SETTINGS_KEYS),
     hemisphere: raw["hemisphere"] === "south" ? "south" : "north",
     horizonDays: horizon !== undefined && horizon >= 1 ? Math.round(horizon) : base.horizonDays,
@@ -827,6 +927,11 @@ function parseSettings(raw: unknown, warn: Warn): Settings {
       preLeaveWatering: prefsRaw["preLeaveWatering"] !== false,
     },
   };
+  return { ...settings, ...notRead(keepable(raw, settings, warn), settings) };
+}
+
+function warnShape(warn: Warn, field: string): void {
+  warn("import.invalidField", `file: ignored invalid ${field}`, { label: "file", field });
 }
 
 /** Parses an export. Never throws: a broken file gives empty data and a warning. */
@@ -848,6 +953,13 @@ export function importData(text: string, options: ImportOptions = {}): ImportRes
     warn("import.notExport", `not a ${FORMAT} file, nothing imported`, { format: FORMAT });
     return { data: emptyData(), warnings, issues };
   }
+  // In-memory data turned into text without `exportData` still has its values set aside.
+  raw = fileDocument(raw);
+  if (!isObj(raw)) return { data: emptyData(), warnings, issues };
+  for (const k of ["spaces", "plants", "rooms", "drafts", "pins"])
+    if (raw[k] !== undefined && !Array.isArray(raw[k])) warnShape(warn, k);
+  for (const k of ["settings", "questionState", "seasonal"])
+    if (raw[k] !== undefined && !isObj(raw[k])) warnShape(warn, k);
   const version = num(raw["version"]);
   if (version === undefined || version > VERSION) {
     warn(
@@ -886,9 +998,9 @@ export function importData(text: string, options: ImportOptions = {}): ImportRes
       const spaceId = str(r["spaceId"]);
       const calibration = parseCalibration(r["calibration"]);
       const haAreaId = str(r["haAreaId"]);
-      const directSun = parseDirectSun(r["directSun"]);
+      const directSun = parseDirectSun(r["directSun"], warn, id);
       const roomStamps = parseStamps(r["stamps"], warn, id);
-      rooms.push({
+      const room = {
         ...unknownKeys(r, ROOM_KEYS),
         id,
         name: str(r["name"]) ?? id,
@@ -899,13 +1011,20 @@ export function importData(text: string, options: ImportOptions = {}): ImportRes
         ...(directSun === undefined ? {} : { directSun }),
         ...(roomStamps === undefined ? {} : { stamps: roomStamps }),
         ...(r["deleted"] === true ? { deleted: true as const } : {}),
-      });
+      };
+      rooms.push({ ...room, ...notRead(r, room, ["stamps"]) });
     } else warn("import.roomNoId", "ignored a room without id");
   }
   const drafts = parseDrafts(raw["drafts"], warn);
   const pins = parsePins(raw["pins"], warn);
   const questionState = parseQuestionState(raw["questionState"]);
   const seasonal = parseSeasonal(raw["seasonal"]);
+  const asked = Object.fromEntries(
+    ["questionState", "seasonal"].flatMap((k) => {
+      const v = raw[k];
+      return isObj(v) ? [[k, v]] : [];
+    }),
+  );
   const spaces = parseSpaces(raw["spaces"], warn);
   const sync = parseSync(raw["sync"], warn);
   const known = new Set(spaces.map((x) => x.id));
@@ -934,6 +1053,7 @@ export function importData(text: string, options: ImportOptions = {}): ImportRes
         ...(questionState === undefined ? {} : { questionState }),
         ...(seasonal === undefined ? {} : { seasonal }),
         settings: parseSettings(raw["settings"], warn),
+        ...notRead(asked, { questionState: questionState ?? {}, seasonal }),
         ...(sync === undefined ? {} : { sync }),
       },
       version,
@@ -991,7 +1111,9 @@ export function plantProblem(plant: Pick<Plant, "invalid">): PlantProblem {
 
 /** The plant as editable JSON: every key it came with, without the unreadable mark. */
 export function plantText(plant: Plant): string {
-  const rest = Object.fromEntries(Object.entries(plant).filter(([k]) => k !== "invalid"));
+  const rest = Object.fromEntries(
+    Object.entries(fileRecord(plant)).filter(([k]) => k !== "invalid"),
+  );
   return JSON.stringify(rest, null, 2);
 }
 
@@ -1033,4 +1155,17 @@ export function repairPlant(
       : old.spaceId;
   const next: Plant = { ...fixed, spaceId: space };
   return { ok: true, data: { ...data, plants: data.plants.map((p) => (p.id === id ? next : p)) } };
+}
+
+/**
+ * Spaces, plants and rooms in their file form, read again: whatever this build cannot read is set aside.
+ * For code that works on the file form (merging).
+ */
+export function readRecords(doc: AppData): AppData {
+  const { spaces, plants, rooms } = doc;
+  const { data } = importData(
+    JSON.stringify({ format: FORMAT, version: VERSION, spaces, plants, rooms }),
+    { keepInvalid: true },
+  );
+  return { ...doc, spaces: data.spaces, plants: data.plants, rooms: data.rooms };
 }

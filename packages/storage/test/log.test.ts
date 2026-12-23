@@ -104,6 +104,13 @@ describe("pre-leave pins in logOutcome and pinPreLeave", () => {
     const pinned = pinPreLeave(world(), TODAY);
     assert.equal(pinPreLeave(pinned, TODAY), pinned);
   });
+
+  it("a pin keeps keys this build does not know when the pins are worked out again", () => {
+    const pin = { plantId: "p1", date: "2026-11-04", why: "asked" };
+    const stale = { plantId: "p1", date: "2026-10-01" };
+    const pinned = { ...world(), pins: [stale, pin] };
+    assert.deepEqual(pinPreLeave(pinned, TODAY).pins, [pin]);
+  });
 });
 
 const fern = data.plants[0] ?? assert.fail("fixture");

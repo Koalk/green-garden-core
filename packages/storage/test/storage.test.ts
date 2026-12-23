@@ -439,12 +439,14 @@ describe("spaces (D-20)", () => {
     );
   });
 
-  it("unknown fields on a space are ignored", () => {
+  it("unknown fields on a space change nothing here and come back out", () => {
     const raw = JSON.parse(exportData(emptyData())) as { spaces: Record<string, unknown>[] };
     raw.spaces[0] = { ...raw.spaces[0], colour: "green" };
     const { data, warnings } = importData(JSON.stringify(raw));
     assert.deepEqual(warnings, []);
-    assert.deepEqual(data.spaces, emptyData().spaces);
+    assert.equal(data.spaces[0]?.name, "Home");
+    const back = JSON.parse(exportData(data)) as { spaces: Record<string, unknown>[] };
+    assert.deepEqual(back.spaces, [{ ...emptyData().spaces[0], colour: "green" }]);
   });
 });
 

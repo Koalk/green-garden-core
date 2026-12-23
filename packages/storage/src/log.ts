@@ -26,7 +26,13 @@ export function pinPreLeave(data: AppData, today: string): AppData {
     .plants.flatMap((p) =>
       p.waterings
         .filter((w) => w.reason === "pre_leave" && w.date >= today)
-        .map((w) => ({ plantId: p.plantId, date: w.date })),
+        .map(
+          (w) =>
+            data.pins?.find((x) => x.plantId === p.plantId && x.date === w.date) ?? {
+              plantId: p.plantId,
+              date: w.date,
+            },
+        ),
     )
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.plantId < b.plantId ? -1 : 1));
   return samePins(data.pins ?? [], shown) ? data : withPins(data, shown);

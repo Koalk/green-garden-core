@@ -9,8 +9,8 @@ Core dependencies must be MIT, Apache-2.0, BSD or ISC. M0 adds dev tooling only;
 | Package | Version | Licence | Used for |
 | ------- | ------- | ------- | -------- |
 | typescript | 6.0.3 | Apache-2.0 | Type checking (dev). Held below 6.1 for typescript-eslint's peer range |
-| eslint | 10.13.0 | MIT | Lint (dev) |
-| typescript-eslint | 8.72.0 | MIT | Lint rules for TypeScript (dev) |
+| eslint | 10.15.0 | MIT | Lint (dev) |
+| typescript-eslint | 8.73.0 | MIT | Lint rules for TypeScript (dev) |
 | @picocss/pico | 2.1.1 | MIT | Stylesheet of the provisional web UI (`packages/web-ui`), self-hosted by the dev server |
 | prettier | 3.9.10 | MIT | Format check (dev) |
 | @types/node | 26.6.5 | MIT | Node typings for the vector runner and scripts (dev) |

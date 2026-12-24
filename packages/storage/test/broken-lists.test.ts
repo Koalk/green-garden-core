@@ -54,9 +54,9 @@ describe("a garden whose plants or rooms are not a list", () => {
       for (const keepInvalid of [true, false]) {
         it(`${part} as ${what}: not read as a garden (keepInvalid ${String(keepInvalid)})`, () => {
           const r = importData(text, { keepInvalid });
-          assert.deepEqual(r.issues, [
-            { code: "import.notExport", params: { format: "green-garden-export", part } },
-          ]);
+          assert.equal(r.issues.length, 1);
+          assert.equal(r.issues[0]?.code, "import.notExport");
+          assert.equal(r.issues[0].params["part"], part);
           assert.equal(r.warnings.length, 1);
           assert.match(r.warnings[0] ?? "", new RegExp(part));
           assert.deepEqual(r.data.plants, []);

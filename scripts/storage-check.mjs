@@ -8,6 +8,7 @@
 //   - blocked storage, and a damaged garden too large to copy, show a message and not "Loading...";
 //   - the last three imports can be undone one by one, also after a reload, and brought back;
 //   - an import with no room for a copy of the garden changes nothing and says so;
+//   - a refused file changes nothing and shows its error in a closed box, which wraps and opens;
 //   - "Leave it" on a damaged garden leaves the text as it is, whatever is edited afterwards;
 //   - a damaged garden with no copy is only replaced after a second yes;
 //   - "Saved" is not shown when saving failed;
@@ -268,6 +269,87 @@ async function importUndo() {
   );
 }
 
+/** A click or a key as the browser gets it from a person, not `element.click()`. */
+async function mouseClick(p, selector) {
+  const at = await p.evalIn(`(() => {
+    const el = document.querySelector(${js(selector)});
+    el.scrollIntoView({ block: "center" });
+    const r = el.getBoundingClientRect();
+    return { x: r.x + Math.min(r.width / 2, 20), y: r.y + r.height / 2 };
+  })()`);
+  for (const type of ["mousePressed", "mouseReleased"]) {
+    await p.send("Input.dispatchMouseEvent", { type, ...at, button: "left", clickCount: 1 });
+  }
+}
+async function pressEnter(p) {
+  const key = { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 };
+  await p.send("Input.dispatchKeyEvent", { type: "keyDown", text: "\r", ...key });
+  await p.send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+}
+
+async function refusedImport() {
+  const before = gardenText(2);
+  await seed(a, { [KEY]: before });
+  await open(a, "data");
+  const box = "#import-refused details";
+  const isOpen = () => a.evalIn(`document.querySelector(${js(box)}).open`);
+  // Markup in the file, and one long word the parser may quote.
+  await importFile(a, `{"format":"<img src=x>${"y".repeat(400)}"}`);
+  if (!(await has(a, box))) {
+    check(false, "refused import: no box with the error");
+    return;
+  }
+  check(!(await isOpen()), "refused import: the box starts open");
+  await mouseClick(a, `${box} summary`);
+  check(await a.until(`document.querySelector(${js(box)}).open`, 2000), "refused import: no click");
+  await mouseClick(a, `${box} summary`);
+  await a.until(`!document.querySelector(${js(box)}).open`, 2000);
+  await a.evalIn(`document.querySelector(${js(`${box} summary`)}).focus()`);
+  await pressEnter(a);
+  check(await a.until(`document.querySelector(${js(box)}).open`, 2000), "refused import: no key");
+  check(
+    await a.evalIn(`document.querySelector("#import-refused img") === null &&
+      document.querySelector(${js(box)}).textContent.includes("<img src=x>")`),
+    "refused import: markup in the file is not shown as text",
+  );
+  for (const width of [320, 390, 1440]) {
+    await a.send("Emulation.setDeviceMetricsOverride", {
+      width,
+      height: 800,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+    check(
+      await a.evalIn(`(() => {
+        const el = document.querySelector("#import-refused .import-error");
+        return el.scrollWidth <= el.clientWidth &&
+          el.getBoundingClientRect().right <= document.documentElement.clientWidth;
+      })()`),
+      `refused import: the long error does not wrap at ${width} px`,
+    );
+  }
+  await a.send("Emulation.clearDeviceMetricsOverride");
+  // Another tab saves: the page redraws and the box stays as it was.
+  await open(b, "plants");
+  await addRoom(b, "Kitchen");
+  await a.until(`document.body.innerText.includes("Kitchen")`, 500);
+  check((await has(a, box)) && (await isOpen()), "refused import: a redraw closed the box");
+  await seed(a, { [KEY]: before });
+  await open(a, "data");
+  for (const text of ["", "[1]", before.slice(0, 50)]) {
+    await importFile(a, text);
+    check(await has(a, box), `refused import: no box for ${js(text)}`);
+    check((await stored(a)) === before, `refused import: ${js(text)} changed the garden`);
+  }
+  await a.evalIn("window.confirm = () => true");
+  await importFile(a, gardenText(3));
+  await a.until(`JSON.parse(localStorage.getItem(${js(KEY)})).plants.length === 3`);
+  check(
+    await a.evalIn(`document.querySelector("#import-refused") === null`),
+    "refused import: the box is still there after a good import",
+  );
+}
+
 async function leaveIt() {
   const damaged = `{"format":"green-garden-export","plants":[{"name":"Fern"`;
   await seed(a, { [KEY]: damaged });
@@ -345,6 +427,7 @@ try {
     fullStorage,
     startUp,
     importUndo,
+    refusedImport,
     leaveIt,
     sampleAfterOtherTab,
     answersAfterOtherTab,

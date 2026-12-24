@@ -49,6 +49,11 @@ would replace what is still in the file.
   light and sun hours.
 - **A missing key or an empty list is fine**: a garden without plants, or without rooms.
 
+The issue of a refused file says why in its parameters, for the person to read. `import.notJson` has
+`problem` `empty`, `at` (with `message`, `line`, `column`) or `plain` (with `message`). `import.notExport`
+has `format` (the expected one) and `problem` `part` (with `part`, `kind`), `notObject` (with `kind`),
+`noFormat` or `otherFormat` (with `found`). `message` and `found` can quote the file: do not send or log them.
+
 A caller of `importData` must treat `import.notJson` and `import.notExport` as "not loaded": keep the stored text,
 tell the person, and never save the empty data that came with it unless they choose to overwrite.
 

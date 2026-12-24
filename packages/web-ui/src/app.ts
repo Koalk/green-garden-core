@@ -6,6 +6,7 @@
  * lets every function be exercised; none of it is a design decision.
  */
 import { loadBannerHtml, loadBannerState } from "./load-banner.ts";
+import { importRefusalHtml, refusalIssue } from "./import-refusal.ts";
 import {
   GARDEN_KEY,
   GardenFile,
@@ -27,6 +28,7 @@ import {
   type Plant,
   plantText,
   repairPlant,
+  type ImportIssue,
 } from "@green-garden/storage";
 import {
   addAwayRange,
@@ -196,6 +198,8 @@ let skippedInRun: string[] = [];
 const skippedInList = new Set<string>();
 /** The plant whose detail is open after "Fill all for this plant". */
 let detailOpenFor: string | undefined;
+/** The file the last import refused, and whether its error box is open. */
+let refused: { issue: ImportIssue; open: boolean } | undefined;
 /** The unreadable plant whose data box or help text is open, and what it holds. */
 let unreadableUi: UnreadableUi | undefined;
 /** The plant whose "Watered it earlier?" date question is open. */
@@ -734,6 +738,7 @@ function dataSection(): string {
     <form data-form="import"><label>${esc(t("data.import"))}
     <input type="file" name="file" accept="application/json,.json" required></label>
     <button type="submit">${esc(t("data.importButton"))}</button></form>
+    ${refused === undefined ? "" : importRefusalHtml(refused.issue, refused.open)}
     ${importStepsHtml(gate.readOnly ? {} : file.importCopies())}
     ${serverOnlyHtml(`${syncHtml(syncConfig)}
     ${remindersHtml(data)}
@@ -1259,11 +1264,21 @@ const onChange = (ev: Event): void => {
 };
 root.addEventListener("change", onChange);
 homeRoot.addEventListener("change", onChange);
+// `toggle` does not bubble: caught on the way down.
+root.addEventListener(
+  "toggle",
+  (ev) => {
+    const el = ev.target as HTMLDetailsElement;
+    if (refused !== undefined && el.closest("#import-refused") !== null) refused.open = el.open;
+  },
+  true,
+);
 
 window.addEventListener("hashchange", () => {
   rewriteLegacyHash();
   tab = tabFromHash(window.location.hash);
   improveOpen = improveFromHash();
+  refused = undefined;
   notice.clear();
   render();
 });
@@ -1454,9 +1469,15 @@ const onSubmit = (ev: Event): void => {
     case "import": {
       const chosen = f.get("file");
       if (!(chosen instanceof File)) break;
+      refused = undefined;
       void chosen.text().then((content) => {
         const res = readImportFile(content);
-        if (res.data.plants.length === 0 && res.warnings.length > 0) {
+        const issue = refusalIssue(res.issues);
+        if (issue !== undefined) {
+          refused = { issue, open: false };
+          notice.clear();
+          render();
+        } else if (res.data.plants.length === 0 && res.warnings.length > 0) {
           notice.show(t("notice.nothingImported", { reasons: importReasons(res.issues) }));
         } else if (window.confirm(t("confirm.replaceAll", { n: res.data.plants.length }))) {
           catchUp(); // the copy kept for the undo is the newest garden

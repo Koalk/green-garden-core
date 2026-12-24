@@ -945,7 +945,65 @@ export function brokenList(doc: object): "plants" | "rooms" | undefined {
   });
 }
 
-/** Parses an export. Never throws: a broken file gives empty data and a warning. */
+/**
+ * Where a parser message puts the error in `text`, when it can be worked out. Engines word their
+ * messages differently and may quote the text, so only what stands at the end of a message is read.
+ */
+export function jsonErrorPosition(
+  message: string,
+  text: string,
+): { line: number; column: number } | undefined {
+  const given = /at line (\d+) column (\d+)(?: of the JSON data)?$/.exec(message);
+  if (given !== null) return { line: Number(given[1]), column: Number(given[2]) };
+  const at = /at position (\d+)(?: \(line \d+ column \d+\))?$/.exec(message);
+  const offset =
+    at !== null
+      ? Number(at[1])
+      : /unexpected end of (?:json )?input$/i.test(message)
+        ? text.length
+        : undefined;
+  if (offset === undefined || offset > text.length) return undefined;
+  const lines = text.slice(0, offset).split("\n");
+  return { line: lines.length, column: (lines.at(-1) ?? "").length + 1 };
+}
+
+function notJsonParams(error: unknown, text: string): ImportIssue["params"] {
+  if (text.trim() === "") return { problem: "empty" };
+  const message = error instanceof Error ? error.message : String(error);
+  const at = jsonErrorPosition(message, text);
+  return at === undefined ? { problem: "plain", message } : { problem: "at", message, ...at };
+}
+
+type JsonKind = "object" | "list" | "text" | "number" | "boolean" | "null";
+
+function kindOf(v: unknown): JsonKind {
+  if (v === null) return "null";
+  if (Array.isArray(v)) return "list";
+  if (typeof v === "string") return "text";
+  if (typeof v === "number") return "number";
+  if (typeof v === "boolean") return "boolean";
+  return "object";
+}
+
+/** How much of a wrong `format` value an issue repeats. */
+const FOUND_MAX = 80;
+
+/** What a JSON value that is not an export holds instead. */
+function notExportParams(raw: unknown): ImportIssue["params"] {
+  if (!isObj(raw)) return { format: FORMAT, problem: "notObject", kind: kindOf(raw) };
+  if (raw["format"] === undefined) return { format: FORMAT, problem: "noFormat" };
+  const found = JSON.stringify(raw["format"]);
+  return {
+    format: FORMAT,
+    problem: "otherFormat",
+    found: found.length > FOUND_MAX ? `${found.slice(0, FOUND_MAX)}…` : found,
+  };
+}
+
+/**
+ * Parses an export. Never throws: a broken file gives empty data and a warning. The issue of a refused
+ * file says why, and may quote a piece of it: show it to the person, never send or log it.
+ */
 export function importData(text: string, options: ImportOptions = {}): ImportResult {
   const warnings: string[] = [];
   const issues: ImportIssue[] = [];
@@ -956,17 +1014,22 @@ export function importData(text: string, options: ImportOptions = {}): ImportRes
   let raw: unknown;
   try {
     raw = JSON.parse(text);
-  } catch {
-    warn("import.notJson", "not valid JSON, nothing imported");
+  } catch (error) {
+    warn("import.notJson", "not valid JSON, nothing imported", notJsonParams(error, text));
     return { data: emptyData(), warnings, issues };
   }
   if (!isObj(raw) || raw["format"] !== FORMAT) {
-    warn("import.notExport", `not a ${FORMAT} file, nothing imported`, { format: FORMAT });
+    warn("import.notExport", `not a ${FORMAT} file, nothing imported`, notExportParams(raw));
     return { data: emptyData(), warnings, issues };
   }
   const part = brokenList(raw);
   if (part !== undefined) {
-    warn("import.notExport", `${part} is not a list, nothing imported`, { format: FORMAT, part });
+    warn("import.notExport", `${part} is not a list, nothing imported`, {
+      format: FORMAT,
+      problem: "part",
+      part,
+      kind: kindOf(raw[part]),
+    });
     return { data: emptyData(), warnings, issues };
   }
   // In-memory data turned into text without `exportData` still has its values set aside.

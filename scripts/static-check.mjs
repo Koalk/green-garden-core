@@ -12,7 +12,6 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import { connectPage, findChrome, serveStatic } from "./browser-page.mjs";
 import { buildStatic } from "./build-static.mjs";
 import { startChrome } from "./chrome.mjs";
@@ -31,10 +30,6 @@ const chromeRun = await startChrome(chrome, { prefix: "gg-static-chrome-" }).cat
 const { wsUrl, stop: stopChrome } = chromeRun;
 const page = await connectPage(wsUrl);
 const { send, evalIn, problems } = page;
-const go = async (hash) => {
-  await evalIn(`location.hash = '${hash}'`);
-  await sleep(300);
-};
 const panel = () => evalIn("document.getElementById('panel').innerHTML");
 
 let failures = 0;
@@ -43,6 +38,22 @@ const check = (size, ok, what) => {
   failures++;
   console.log(`FAIL ${size}: ${what}`);
 };
+/** Waits for the page to get there; a fail when it never does. */
+const wait = async (size, expression, what) => {
+  const loaded = "[...document.images].every((i) => i.complete)";
+  check(size, await page.until(`(${expression}) && ${loaded}`, 30_000), what);
+};
+const open = async (size) => {
+  await send("Page.navigate", { url: "about:blank" });
+  await send("Page.navigate", { url: base });
+  await wait(size, "document.querySelector('#panel') !== null", "the page does not load");
+};
+const go = async (size, tab) => {
+  await evalIn(`location.hash = '${tab}'`);
+  const shown = `document.querySelector('#panel[aria-labelledby=tab-${tab}]') !== null`;
+  await wait(size, shown, `the ${tab} tab does not show`);
+};
+
 try {
   for (const [width, height, mobile] of [
     [390, 844, true],
@@ -57,20 +68,17 @@ try {
       deviceScaleFactor: 1,
       mobile,
     });
-    await send("Page.navigate", { url: "about:blank" });
-    await send("Page.navigate", { url: base });
-    await sleep(800);
+    await open(size);
     await evalIn("localStorage.clear()");
-    await send("Page.reload");
-    await sleep(1000);
+    await open(size);
     check(size, /Preview/.test(await evalIn("document.body.innerText")), "no Preview label");
-    await go("plants");
+    await go(size, "plants");
     await evalIn("document.querySelector('[data-action=sample]').click()");
-    await sleep(400);
-    for (const tab of ["today", "planning", "plants"]) await go(tab);
-    await go("settings");
+    await wait(size, "document.querySelector('article.card') !== null", "no sample garden");
+    for (const tab of ["today", "planning", "plants"]) await go(size, tab);
+    await go(size, "settings");
     check(size, !/data-form="weather"/.test(await panel()), "Settings shows the weather form");
-    await go("data");
+    await go(size, "data");
     const data = await panel();
     check(size, /data-action="export"/.test(data), "Data tab has no export");
     check(
@@ -78,7 +86,7 @@ try {
       !/data-form="server"|data-action="ha-areas"|data-form="reminders"/.test(data),
       "Data tab shows a server-only block",
     );
-    await go("today");
+    await go(size, "today");
     check(
       size,
       await evalIn("document.querySelector('[data-action=ics]') !== null"),

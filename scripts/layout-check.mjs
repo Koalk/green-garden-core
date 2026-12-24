@@ -11,23 +11,13 @@
 //   1440x900: opening a plant's Edit dialog does not change the page's clientWidth (the scrollbar stays).
 // Exit 1 on any failure.
 import { spawn } from "node:child_process";
-import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
+import { connectPage, findChrome } from "./browser-page.mjs";
 import { startChrome } from "./chrome.mjs";
 
-const chrome = [
-  process.env.CHROME,
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-]
-  .filter((p) => p !== undefined)
-  .find((p) => existsSync(p));
-if (chrome === undefined) throw new Error("no Chrome found; set CHROME");
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const chrome = findChrome();
 
 // Without an address: our own dev server, local only, on a port that is not 5173 or 5191.
 let server;
@@ -165,33 +155,11 @@ const chromeRun = await startChrome(chrome, { prefix: "gg-layout-" }).catch((e) 
   throw e;
 });
 const { wsUrl } = chromeRun;
-const ws = new WebSocket(wsUrl);
-await new Promise((r) => ws.addEventListener("open", r, { once: true }));
-let nextId = 1;
-const waiting = new Map();
-ws.addEventListener("message", (ev) => {
-  const msg = JSON.parse(ev.data);
-  const w = waiting.get(msg.id);
-  if (w === undefined) return;
-  waiting.delete(msg.id);
-  if (msg.error) w.reject(new Error(msg.error.message));
-  else w.resolve(msg.result);
-});
-const send = (method, params = {}) =>
-  new Promise((resolve, reject) => {
-    const id = nextId++;
-    waiting.set(id, { resolve, reject });
-    ws.send(JSON.stringify({ id, method, params }));
-  });
-const evalIn = async (expression) => {
-  const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-  if (r.exceptionDetails) throw new Error(`${expression}: ${JSON.stringify(r.exceptionDetails)}`);
-  return r.result.value;
-};
+const page = await connectPage(wsUrl);
+const { send, evalIn } = page;
 
 let failures = 0;
 try {
-  await send("Page.enable");
   for (const { width, height, mobile, hash, run } of CHECKS) {
     await send("Emulation.setDeviceMetricsOverride", {
       width,
@@ -220,7 +188,7 @@ try {
     failures += found.length;
   }
 } finally {
-  ws.close();
+  page.close();
   chromeRun.stop();
   server?.kill();
 }

@@ -6,20 +6,12 @@
 // opened and checked: text must reach WCAG AA (4.5:1, 3:1 for large text), and a bordered or filled
 // control or card must stand out from what is behind it (border or fill at least 1.3:1, form
 // fields 3:1). Exit 1 on any failure.
-import { existsSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { connectPage, findChrome } from "./browser-page.mjs";
 import { startChrome } from "./chrome.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:5181/";
-const chrome = [
-  process.env.CHROME,
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-]
-  .filter((p) => p !== undefined)
-  .find((p) => existsSync(p));
-if (chrome === undefined) throw new Error("no Chrome found; set CHROME");
+const chrome = findChrome();
 
 const sample = (hash) => [
   "location.hash = 'plants'",
@@ -138,34 +130,11 @@ const { wsUrl, stop: stopChrome } = await startChrome(chrome, {
   prefix: "gg-dark-",
   extra: ["--hide-scrollbars"],
 });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const ws = new WebSocket(wsUrl);
-await new Promise((r) => ws.addEventListener("open", r, { once: true }));
-let nextId = 1;
-const waiting = new Map();
-ws.addEventListener("message", (ev) => {
-  const msg = JSON.parse(ev.data);
-  const w = waiting.get(msg.id);
-  if (w === undefined) return;
-  waiting.delete(msg.id);
-  if (msg.error) w.reject(new Error(msg.error.message));
-  else w.resolve(msg.result);
-});
-const send = (method, params = {}) =>
-  new Promise((resolve, reject) => {
-    const id = nextId++;
-    waiting.set(id, { resolve, reject });
-    ws.send(JSON.stringify({ id, method, params }));
-  });
-const evalIn = async (expression) => {
-  const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-  if (r.exceptionDetails) throw new Error(`${expression}: ${JSON.stringify(r.exceptionDetails)}`);
-  return r.result.value;
-};
+const page = await connectPage(wsUrl);
+const { send, evalIn } = page;
 
 let failures = 0;
 try {
-  await send("Page.enable");
   await send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-color-scheme", value: "dark" }],
   });
@@ -195,7 +164,7 @@ try {
     }
   }
 } finally {
-  ws.close();
+  page.close();
   stopChrome();
 }
 console.log(failures === 0 ? "dark mode: all screens pass" : `dark mode: ${failures} failures`);

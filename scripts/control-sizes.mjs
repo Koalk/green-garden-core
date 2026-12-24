@@ -5,46 +5,16 @@
 // Desktop 1440x900: a button, text input, select and date input on Today, Plants (Add plant dialog)
 // and Planning each have font size == body font size and height <= 2.4 x font size.
 // Phone 390x844: the same controls keep at least 44 px height. Exit 1 on any failure.
-import { existsSync } from "node:fs";
+import { setTimeout as sleep } from "node:timers/promises";
+import { connectPage, findChrome } from "./browser-page.mjs";
 import { startChrome } from "./chrome.mjs";
 
 const base = process.argv[2] ?? "http://127.0.0.1:5181/";
-const chrome = [
-  process.env.CHROME,
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-]
-  .filter((p) => p !== undefined)
-  .find((p) => existsSync(p));
-if (chrome === undefined) throw new Error("no Chrome found; set CHROME");
+const chrome = findChrome();
 
 const { wsUrl, stop: stopChrome } = await startChrome(chrome, { prefix: "gg-ctl-" });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const ws = new WebSocket(wsUrl);
-await new Promise((r) => ws.addEventListener("open", r, { once: true }));
-let nextId = 1;
-const waiting = new Map();
-ws.addEventListener("message", (ev) => {
-  const msg = JSON.parse(ev.data);
-  const w = waiting.get(msg.id);
-  if (w === undefined) return;
-  waiting.delete(msg.id);
-  if (msg.error) w.reject(new Error(msg.error.message));
-  else w.resolve(msg.result);
-});
-const send = (method, params = {}) =>
-  new Promise((resolve, reject) => {
-    const id = nextId++;
-    waiting.set(id, { resolve, reject });
-    ws.send(JSON.stringify({ id, method, params }));
-  });
-const evalJs = async (expression) => {
-  const r = await send("Runtime.evaluate", { expression, awaitPromise: true, returnByValue: true });
-  if (r.exceptionDetails) throw new Error(`${expression}: ${r.exceptionDetails.text}`);
-  return r.result.value;
-};
+const page = await connectPage(wsUrl);
+const { send, evalIn: evalJs } = page;
 
 // Reads the visible controls of each kind in the current view (and the open dialog, if any).
 const MEASURE = `(() => {
@@ -86,7 +56,6 @@ const VIEWS = [
 
 const failures = [];
 try {
-  await send("Page.enable");
   for (const [mode, w, h, mobile] of [
     ["desktop", 1440, 900, false],
     ["phone", 390, 844, true],
@@ -135,7 +104,7 @@ try {
     }
   }
 } finally {
-  ws.close();
+  page.close();
   stopChrome();
 }
 if (failures.length > 0) {

@@ -8,7 +8,11 @@
 //   - blocked storage, and a damaged garden too large to copy, show a message and not "Loading...";
 //   - the last three imports can be undone one by one, also after a reload, and brought back;
 //   - an import with no room for a copy of the garden changes nothing and says so;
-//   - "Leave it" on a damaged garden leaves the text as it is, whatever is edited afterwards.
+//   - "Leave it" on a damaged garden leaves the text as it is, whatever is edited afterwards;
+//   - a damaged garden with no copy is only replaced after a second yes;
+//   - "Saved" is not shown when saving failed;
+//   - a tab that has not redrawn yet keeps sample plants away from plants another tab added, does
+//     not bring back a plant or room removed there when it is answered about, and says it is gone.
 // Exit 1 on any failure. CHROME points at a browser when it is not found in the usual places.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -54,6 +58,11 @@ const stored = (p) => p.evalIn(`localStorage.getItem(${js(KEY)})`);
 const garden = async (p) => JSON.parse(await stored(p));
 const names = (list) => list.map((x) => x.name).sort();
 const shows = (p, text) => p.until(`document.body.innerText.includes(${js(text)})`, 2000);
+/** Whether the message line says this now. */
+const says = (p, text) =>
+  p.evalIn(
+    `[...document.querySelectorAll("p[role=status]")].some((e) => e.textContent.includes(${js(text)}))`,
+  );
 const click = (p, selector) => p.evalIn(`document.querySelector(${js(selector)}).click()`);
 const has = (p, selector) => p.until(`document.querySelector(${js(selector)}) !== null`, 2000);
 
@@ -155,12 +164,14 @@ async function fullStorage() {
   }
   await click(a, "[data-action=save-retry]");
   check(await has(a, "#save-failed"), "full storage: Retry without room hid the message");
+  check(!(await says(a, "Saved.")), "full storage: says Saved although saving failed");
   await a.evalIn(`localStorage.removeItem("filler")`);
   await click(a, "[data-action=save-retry]");
   check(
     js(names((await garden(a)).rooms)) === js(["Before", "Squeezed in"]),
     "full storage: Retry did not save",
   );
+  check(await says(a, "Saved."), "full storage: a Retry that worked does not say Saved");
   check(
     await a.evalIn(`document.querySelector("#save-failed") === null`),
     "full storage: the message stays after a good save",
@@ -190,6 +201,23 @@ async function startUp() {
   check(
     await a.evalIn(`localStorage.getItem(${js(KEY)}) === "{damaged " + "x".repeat(2_700_000)`),
     "large damaged garden: the text changed",
+  );
+  // With no copy to fall back on, replacing the text takes a second yes: first a no.
+  await a.evalIn(`window.confirm = (m) => { window.asked = m; return false; }`);
+  await click(a, "[data-action=load-overwrite]");
+  check(
+    await a.evalIn(`String(window.asked).includes("no copy of it")`),
+    "large damaged garden: no question before the only copy is overwritten",
+  );
+  check(
+    await a.evalIn(`localStorage.getItem(${js(KEY)}) === "{damaged " + "x".repeat(2_700_000)`),
+    "large damaged garden: overwritten although the answer was no",
+  );
+  await a.evalIn(`window.confirm = () => true`);
+  await click(a, "[data-action=load-overwrite]");
+  check(
+    await a.evalIn(`localStorage.getItem(${js(KEY)}).startsWith("{damaged ") === false`),
+    "large damaged garden: not overwritten after a yes",
   );
 }
 
@@ -255,8 +283,73 @@ async function leaveIt() {
   check(copies === 1, `leave it: ${copies} copies of the same text after three starts`);
 }
 
+/**
+ * Tab 2 opens the garden and someone starts typing there, so it does not redraw when another tab
+ * saves. Then `change` is saved from tab 1, which stays on the blank page.
+ */
+async function behind(garden, change) {
+  await seed(a, { [KEY]: garden });
+  await open(b);
+  await typeRoom(b, "Half typed");
+  const next = JSON.parse(await stored(b));
+  change(next);
+  const text = JSON.stringify(next);
+  await a.evalIn(`localStorage.setItem(${js(KEY)}, ${js(text)})`);
+  await b.until(`localStorage.getItem(${js(KEY)}) === ${js(text)}`);
+}
+/** Picks the first real answer of a select, as a person would. */
+const choose = (p, selector) =>
+  p.evalIn(`(() => {
+    const select = document.querySelector(${js(selector)});
+    select.value = [...select.options].find((o) => o.value !== "").value;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+  })()`);
+const withRoom = () => {
+  const g = JSON.parse(gardenText(2));
+  g.rooms = [{ id: "r1", spaceId: "space1", name: "Kitchen" }];
+  return JSON.stringify(g);
+};
+
+async function sampleAfterOtherTab() {
+  await behind(gardenText(0), (g) => (g.plants = JSON.parse(gardenText(1)).plants));
+  await click(b, "[data-action=sample]");
+  check(
+    js(names((await garden(b)).plants)) === js(["Plant 1 of 1"]),
+    "sample plants: replaced the plant another tab had added",
+  );
+  check(await shows(b, "Another tab changed this garden"), "sample plants: no message");
+}
+
+async function answersAfterOtherTab() {
+  await behind(withRoom(), (g) => (g.rooms = []));
+  await choose(b, 'select[data-room-light="r1"]');
+  check((await garden(b)).rooms.length === 0, "room light: brought back a removed room");
+
+  await behind(gardenText(2), (g) => g.plants.shift());
+  await choose(b, 'select[data-detail-q="Q-POT"][data-target="p1"]');
+  check(
+    js(names((await garden(b)).plants)) === js(["Plant 2 of 2"]),
+    "plant question: brought back a removed plant",
+  );
+}
+
+async function goneInOtherTab() {
+  await behind(gardenText(2), (g) => g.plants.shift());
+  await click(b, '[data-action=edit][data-id="p1"]');
+  check(await says(b, "removed in another tab"), "removed plant: no message");
+}
+
 try {
-  for (const part of [twoTabs, fullStorage, startUp, importUndo, leaveIt]) {
+  for (const part of [
+    twoTabs,
+    fullStorage,
+    startUp,
+    importUndo,
+    leaveIt,
+    sampleAfterOtherTab,
+    answersAfterOtherTab,
+    goneInOtherTab,
+  ]) {
     try {
       await part();
     } catch (e) {

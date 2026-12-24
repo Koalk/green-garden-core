@@ -4,8 +4,10 @@
 //   node scripts/screens.mjs <set> <out-dir> [base-url]
 // <set> is one of the shot lists below. Every shot is taken at desktop (900) and phone (390, `phone-`
 // prefix) width, light and dark. CHROME overrides the browser path.
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
+import { connectPage, findChrome } from "./browser-page.mjs";
 import { startChrome } from "./chrome.mjs";
 
 /** Load the sample garden (every shot starts on an empty store), then show `hash`. */
@@ -385,48 +387,16 @@ if (shots === undefined || out === undefined) {
   process.exit(2);
 }
 
-const CANDIDATES = [
-  process.env.CHROME,
-  "C:/Program Files/Google/Chrome/Application/chrome.exe",
-  "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-].filter((p) => p !== undefined);
-const chrome = CANDIDATES.find((p) => existsSync(p));
-if (chrome === undefined) throw new Error("no Chrome found; set CHROME");
+const chrome = findChrome();
 
 const { wsUrl, stop: stopChrome } = await startChrome(chrome, {
   prefix: "gg-screens-",
   extra: ["--hide-scrollbars"],
 });
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-const ws = new WebSocket(wsUrl);
-await new Promise((r) => ws.addEventListener("open", r, { once: true }));
-let nextId = 1;
-const waiting = new Map();
-ws.addEventListener("message", (ev) => {
-  const msg = JSON.parse(ev.data);
-  const w = waiting.get(msg.id);
-  if (w === undefined) return;
-  waiting.delete(msg.id);
-  if (msg.error) w.reject(new Error(msg.error.message));
-  else w.resolve(msg.result);
-});
-const send = (method, params = {}) =>
-  new Promise((resolve, reject) => {
-    const id = nextId++;
-    waiting.set(id, { resolve, reject });
-    ws.send(JSON.stringify({ id, method, params }));
-  });
-const run = async (expression) => {
-  const r = await send("Runtime.evaluate", { expression, awaitPromise: true });
-  if (r.exceptionDetails) throw new Error(`${expression}: ${r.exceptionDetails.text}`);
-};
+const page = await connectPage(wsUrl);
+const { send, evalIn: run } = page;
 
 mkdirSync(out, { recursive: true });
-await send("Page.enable");
 try {
   for (const [prefix, width, height] of [
     ["", Number(process.env.DESKTOP_W ?? 900), Number(process.env.DESKTOP_H ?? 1100)],
@@ -468,6 +438,6 @@ try {
     }
   }
 } finally {
-  ws.close();
+  page.close();
   stopChrome();
 }

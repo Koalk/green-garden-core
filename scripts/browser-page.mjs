@@ -15,6 +15,7 @@ export function findChrome() {
     "/usr/bin/google-chrome",
     "/usr/bin/chromium",
     "/usr/bin/chromium-browser",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   ]
     .filter((p) => p !== undefined)
     .find((p) => existsSync(p));

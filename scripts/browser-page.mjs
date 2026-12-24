@@ -53,9 +53,13 @@ export async function serveStatic(out) {
   };
 }
 
-/** Connects to a page. `problems` collects console errors, uncaught exceptions and failed requests. */
-export async function connectPage(wsUrl) {
-  const ws = new WebSocket(wsUrl);
+/**
+ * Connects to a page. `problems` collects console errors, uncaught exceptions and failed requests.
+ * When the DevTools connection closes, waiting and later calls fail instead of waiting for ever.
+ * `Socket` is replaced only in tests.
+ */
+export async function connectPage(wsUrl, Socket = WebSocket) {
+  const ws = new Socket(wsUrl);
   await new Promise((resolve, reject) => {
     ws.addEventListener("open", resolve, { once: true });
     ws.addEventListener("error", () => reject(new Error("no DevTools connection")), { once: true });
@@ -63,8 +67,15 @@ export async function connectPage(wsUrl) {
   const problems = [];
   const waiting = new Map();
   let nextId = 1;
+  let closed;
+  ws.addEventListener("close", () => {
+    closed = new Error("DevTools connection closed");
+    for (const w of waiting.values()) w.reject(closed);
+    waiting.clear();
+  });
   const send = (method, params = {}) =>
     new Promise((resolve, reject) => {
+      if (closed !== undefined) return reject(closed);
       const id = nextId++;
       waiting.set(id, { resolve, reject });
       ws.send(JSON.stringify({ id, method, params }));
@@ -79,7 +90,8 @@ export async function connectPage(wsUrl) {
       problems.push(`${msg.params.entry.text} ${msg.params.entry.url ?? ""}`);
     } else if (msg.method === "Page.javascriptDialogOpening") {
       // alert, confirm: answered with OK, as a person going ahead would.
-      void send("Page.handleJavaScriptDialog", { accept: true });
+      // A connection that closes here is reported by the next call.
+      send("Page.handleJavaScriptDialog", { accept: true }).catch(() => {});
     }
     const w = waiting.get(msg.id);
     if (w === undefined) return;
@@ -106,7 +118,8 @@ export async function connectPage(wsUrl) {
     for (;;) {
       try {
         if ((await evalIn(expression)) === true) return true;
-      } catch {
+      } catch (e) {
+        if (e === closed) throw e;
         // the page is still loading
       }
       if (Date.now() >= end) return false;

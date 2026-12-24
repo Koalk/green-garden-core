@@ -9,7 +9,7 @@
 //   - an import over a garden can be undone, and the undo undone;
 //   - "Leave it" on a damaged garden leaves the text as it is, whatever is edited afterwards.
 // Exit 1 on any failure. CHROME points at a browser when it is not found in the usual places.
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -18,13 +18,17 @@ import { buildStatic } from "./build-static.mjs";
 import { startChrome } from "./chrome.mjs";
 
 const KEY = "green-garden";
-/** A plain file on the same address: storage can be prepared there with no app running. */
-const PLAIN = "packages/i18n/src/locales/meta.json";
+/**
+ * A blank page on the same address: storage can be prepared there with no app running. It names an
+ * empty icon, or Chrome asks for /favicon.ico and logs the 404 as a console error.
+ */
+const PLAIN = "blank.html";
 const started = Date.now();
 const chrome = findChrome();
 const tmp = mkdtempSync(join(tmpdir(), "gg-storage-"));
 process.on("exit", () => rmSync(tmp, { recursive: true, force: true }));
 const out = buildStatic(tmp);
+writeFileSync(join(out, PLAIN), '<!doctype html><link rel="icon" href="data:,">');
 const server = await serveStatic(out);
 const run = await startChrome(chrome, { prefix: "gg-storage-chrome-" }).catch((e) => {
   server.close();

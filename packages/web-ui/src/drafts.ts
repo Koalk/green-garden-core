@@ -10,6 +10,7 @@ export {
   hasUnsavedChanges,
   plantFieldIssues,
   plantFromFields,
+  plantToFields,
   saveDraft,
   type FieldIssue,
 } from "@green-garden/bulk";

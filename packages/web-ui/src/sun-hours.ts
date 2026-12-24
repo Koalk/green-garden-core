@@ -4,7 +4,7 @@
  * The Direct sun row in add and edit: hours as chips, presets, exact hours.
  * The form carries the hours as text in one hidden field: "" unknown, "none" no sun, else "7-11,15-18".
  */
-import { parseSunRanges } from "@green-garden/bulk";
+import { parseSunRanges, serialiseSunRanges } from "@green-garden/bulk";
 import { directSunHours, resolveCare, type SunPlace, type SunRange } from "@green-garden/engine";
 import { buildPlanInput, type AppData, type Plant } from "@green-garden/storage";
 import { esc, t } from "./text.ts";
@@ -41,9 +41,7 @@ export function presetRanges(id: string): readonly SunRange[] | undefined {
 export const parseRanges = parseSunRanges;
 
 /** Ranges to form text ([] is "none"). */
-export function serialiseRanges(ranges: readonly SunRange[]): string {
-  return ranges.length === 0 ? "none" : ranges.map((r) => `${r.from}-${r.to}`).join(",");
-}
+export const serialiseRanges = serialiseSunRanges;
 
 export function formatRanges(ranges: readonly SunRange[]): string {
   return ranges.map((r) => `${r.from}:00-${r.to}:00`).join(", ");

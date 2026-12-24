@@ -20,6 +20,7 @@ import {
   draftFields,
   hasUnsavedChanges,
   plantFromFields,
+  plantToFields,
   saveDraft,
   plantFieldIssues,
 } from "./drafts.ts";
@@ -64,33 +65,6 @@ export interface ModalHost {
 }
 
 const SEARCH_DELAY_MS = 300;
-
-function asFields(plant: Plant): Fields {
-  const f: Fields = {
-    plantName: plant.name,
-    style: plant.style,
-    intervalDays: String(plant.intervalDays),
-  };
-  const opt: Record<string, string | number | undefined> = {
-    species: plant.species,
-    roomId: plant.roomId,
-    lastWatered: plant.lastWatered,
-    addedOn: plant.addedOn,
-    addedOnEstimated: plant.addedOnEstimated === true ? "1" : undefined,
-    potDiameterCm: plant.potDiameterCm,
-    potHeightCm: plant.potHeightCm,
-    drainage: plant.drainage,
-    restFactor: plant.restFactor,
-    dryTolDays: plant.dryTolDays,
-    wetTolDays: plant.wetTolDays,
-    source: plant.source,
-    placement: plant.placement,
-    sheltered: plant.sheltered === undefined ? undefined : plant.sheltered ? "1" : "0",
-    directSun: plant.directSun === undefined ? undefined : serialiseRanges(plant.directSun),
-  };
-  for (const [k, v] of Object.entries(opt)) if (v !== undefined) f[k] = String(v);
-  return f;
-}
 
 function speciesByName(name: string | undefined): SpeciesRow | undefined {
   const q = normalise(name ?? "");
@@ -427,7 +401,8 @@ export function createPlantModal(host: ModalHost): {
     const data = host.data();
     const old = plantId === undefined ? undefined : data.plants.find((p) => p.id === plantId);
     const plant = withCatalogueOutdoor(
-      plantFromFields(fields, old),
+      // A resumed draft opens with its own edits already in it, so only the plant can tell what changed.
+      plantFromFields(fields, old, draftId === undefined ? initial : undefined),
       selected?.kind === "catalogue" ? selected.row : undefined,
     );
     // An edit that flips indoors <-> pot outside is a dated move: the other fields save now, the place
@@ -628,7 +603,7 @@ export function createPlantModal(host: ModalHost): {
     openPlant(id) {
       const p = host.data().plants.find((x) => x.id === id);
       if (p !== undefined)
-        open(asFields(p), { plantId: id, title: t("modal.edit", { name: p.name }) });
+        open(plantToFields(p), { plantId: id, title: t("modal.edit", { name: p.name }) });
     },
     openDraft(id) {
       const d = (host.data().drafts ?? []).find((x) => x.id === id);

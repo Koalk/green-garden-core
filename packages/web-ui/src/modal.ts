@@ -4,6 +4,7 @@
  * Markup for the full-screen add-plant modal, as pure string functions (no DOM), so it can be tested.
  * PROVISIONAL: layout and wording are the simplest thing that works; none of it is a design decision.
  */
+import { NO_SOURCE_TEXT } from "@green-garden/bulk";
 import type { PlantDraft, Room } from "@green-garden/storage";
 import type { SpeciesRow } from "./pilot-data.ts";
 import { commonsFileUrl, PHOTO_SIZES } from "@green-garden/catalogue";
@@ -198,7 +199,7 @@ export function careDetailsHtml(f: Fields, o: CareOptions): string {
     <label>${esc(t("modal.restFactor"))} <input name="restFactor" type="number" autocomplete="off" min="0.5" step="0.1" value="${v("restFactor")}"></label>
     <label>${esc(t("modal.dryTol"))} <input name="dryTolDays" type="number" autocomplete="off" min="0" step="1" value="${v("dryTolDays")}"></label>
     <label>${esc(t("modal.wetTol"))} <input name="wetTolDays" type="number" autocomplete="off" min="0" step="1" value="${v("wetTolDays")}"></label>
-    <label>${esc(t("modal.sourceLabel"))} <input name="source" autocomplete="off" value="${esc(f["source"] ?? "manual entry")}"></label>
+    <label>${esc(t("modal.sourceLabel"))} <input name="source" autocomplete="off" value="${esc(f["source"] ?? NO_SOURCE_TEXT)}"></label>
     </details>`;
 }
 

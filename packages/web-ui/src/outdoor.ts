@@ -194,13 +194,18 @@ type CatalogueRow = Pick<SpeciesRow, "outdoor"> | undefined;
 /**
  * Copies the outdoor care facts of the catalogue entry onto a plant that is being added, so the
  * engine can read them if the plant is, or later becomes, an outdoor one. What the plant already says
- * stays; an entry with none of them changes nothing.
+ * stays, and so does a value set aside because this build cannot read it; an entry with none of them
+ * changes nothing.
  */
-export function withCatalogueOutdoor<T extends object>(plant: T, row: CatalogueRow): T {
+export function withCatalogueOutdoor<T extends Pick<Partial<Plant>, "valuesNotRead">>(
+  plant: T,
+  row: CatalogueRow,
+): T {
   const fill = row?.outdoor;
   if (fill === undefined) return plant;
+  const setAside = new Set(plant.valuesNotRead?.map((e) => e.path[0]));
   const missing = Object.fromEntries(
-    Object.entries(fill).filter(([k]) => plant[k as keyof T] === undefined),
+    Object.entries(fill).filter(([k]) => plant[k as keyof T] === undefined && !setAside.has(k)),
   );
   return Object.keys(missing).length === 0 ? plant : { ...plant, ...missing };
 }

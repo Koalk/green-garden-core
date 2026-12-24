@@ -244,7 +244,7 @@
   "tox.severity.3": "severe",
   "ics.summary": "Water {n, plural, one {# plant} other {# plants}}",
   "import.notJson": "not valid JSON, nothing imported",
-  "import.notExport": "not a {format} file, nothing imported",
+  "import.notExport": "{part, select, plants {the list of plants in it cannot be read, nothing imported} rooms {the list of rooms in it cannot be read, nothing imported} other {not a {format} file, nothing imported}}",
   "import.newerVersion": "file version {version} is newer than {supported}; reading what is known",
   "import.invalidAwayDate": "away days: ignored an invalid date",
   "import.plantNotObject": "plant {n}: not an object, kept but not planned",

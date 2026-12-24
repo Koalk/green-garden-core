@@ -14,10 +14,12 @@ import {
   GardenFile,
   LoadGate,
   addRoom,
+  importReasons,
   importStepsHtml,
   loadBannerHtml,
   loadBannerState,
   openBrowserStorage,
+  readImportFile,
   saveFailedHtml,
 } from "../src/index.ts";
 
@@ -182,6 +184,37 @@ describe("start-up never throws", () => {
     file.save(addRoom(data, "Alpha"));
     assert.deepEqual(roomNames(inBox(kv)), ["Alpha"]);
   });
+});
+
+describe("a stored garden whose plants or rooms are not a list", () => {
+  for (const change of [{ plants: "Fern" }, { plants: null }, { rooms: "Kitchen" }]) {
+    const text = JSON.stringify({ ...(JSON.parse(exportData(emptyData())) as object), ...change });
+
+    it(`${JSON.stringify(change)} is held, copied and reported`, () => {
+      const kv = new Box({ [KEY]: text });
+      const { file, data } = tab(kv);
+      file.save(addRoom(data, "Alpha"));
+      assert.equal(kv.m.get(KEY), text);
+      const copy = file.gate.lastLoad?.backupKey ?? "";
+      assert.equal(kv.m.get(copy), text);
+      const html = loadBannerHtml(loadBannerState(file.gate.lastLoad, data, file.gate));
+      assert.match(html, /data-kind="unreadable"/);
+      file.gate.overwrite();
+      file.save(addRoom(data, "Alpha"));
+      assert.equal(file.failed, false);
+      assert.deepEqual(roomNames(inBox(kv)), ["Alpha"], "overwriting still works once chosen");
+    });
+
+    it(`${JSON.stringify(change)} in an import file is refused, and says which list`, () => {
+      const said = { "en-GB": /cannot be read/, es: /no se puede leer/, it: /non si può leggere/ };
+      const res = readImportFile(text);
+      assert.deepEqual([res.data.plants, res.data.rooms], [[], []]);
+      for (const l of ["en-GB", "es", "it"] as const) {
+        setLocale(l);
+        assert.match(importReasons(res.issues), said[l]);
+      }
+    });
+  }
 });
 
 describe("Leave it on a damaged garden", () => {

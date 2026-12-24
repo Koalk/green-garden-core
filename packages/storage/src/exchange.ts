@@ -934,6 +934,17 @@ function warnShape(warn: Warn, field: string): void {
   warn("import.invalidField", `file: ignored invalid ${field}`, { label: "file", field });
 }
 
+/**
+ * The list of plants or rooms that is there but is not a list, if any. Such a document is damaged, not an
+ * empty garden: reading on would show none, and the next save would replace what is still in the file.
+ */
+export function brokenList(doc: object): "plants" | "rooms" | undefined {
+  return (["plants", "rooms"] as const).find((k) => {
+    const v = (doc as Obj)[k];
+    return v !== undefined && !Array.isArray(v);
+  });
+}
+
 /** Parses an export. Never throws: a broken file gives empty data and a warning. */
 export function importData(text: string, options: ImportOptions = {}): ImportResult {
   const warnings: string[] = [];
@@ -953,10 +964,15 @@ export function importData(text: string, options: ImportOptions = {}): ImportRes
     warn("import.notExport", `not a ${FORMAT} file, nothing imported`, { format: FORMAT });
     return { data: emptyData(), warnings, issues };
   }
+  const part = brokenList(raw);
+  if (part !== undefined) {
+    warn("import.notExport", `${part} is not a list, nothing imported`, { format: FORMAT, part });
+    return { data: emptyData(), warnings, issues };
+  }
   // In-memory data turned into text without `exportData` still has its values set aside.
   raw = fileDocument(raw);
   if (!isObj(raw)) return { data: emptyData(), warnings, issues };
-  for (const k of ["spaces", "plants", "rooms", "drafts", "pins"])
+  for (const k of ["spaces", "drafts", "pins"])
     if (raw[k] !== undefined && !Array.isArray(raw[k])) warnShape(warn, k);
   for (const k of ["settings", "questionState", "seasonal"])
     if (raw[k] !== undefined && !isObj(raw[k])) warnShape(warn, k);

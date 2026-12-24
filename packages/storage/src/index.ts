@@ -4,6 +4,7 @@ export { buildPlanInput, fold, makePlan, planToIcs } from "./calendar.ts";
 export {
   FORMAT,
   VERSION,
+  brokenList,
   exportData,
   importData,
   type ImportIssue,

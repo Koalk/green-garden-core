@@ -112,6 +112,15 @@ describe("RemoteBackend", () => {
     const backend = new RemoteBackend({ url: "http://localhost:1", token: "x", fetchFn });
     assert.deepEqual(await backend.load(), { ok: false, reason: "invalid" });
   });
+
+  it("calls a garden whose plants or rooms are not a list invalid, not an empty garden", async () => {
+    for (const change of [{ plants: "Fern" }, { plants: null }, { rooms: null }]) {
+      const data = { ...(JSON.parse(exportData(withPlant)) as object), ...change };
+      const { fetchFn } = fake(200, { revision: 3, data });
+      const backend = new RemoteBackend({ url: "http://localhost:1", token: "x", fetchFn });
+      assert.deepEqual(await backend.load(), { ok: false, reason: "invalid" });
+    }
+  });
 });
 
 describe("RemoteBackend timeout", () => {

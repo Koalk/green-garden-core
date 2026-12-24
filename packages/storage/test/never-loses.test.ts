@@ -147,6 +147,11 @@ describe("loading a store is not importing a file", () => {
     assert.ok(report?.issues.some((i) => i.code === "import.notJson"));
     assert.equal(report?.backupKey, backup);
     assert.equal(kv.items.get(backup), "{not json");
+    assert.throws(() => {
+      store.save(data);
+    }, /confirm/);
+    assert.equal(kv.items.get("green-garden"), "{not json");
+    store.confirmOverwrite();
     store.save(data);
     assert.equal(kv.items.get(backup), "{not json");
   });
@@ -190,7 +195,7 @@ describe("loading a store is not importing a file", () => {
     kv.setItem = put;
     assert.throws(() => {
       store.save(data);
-    }, /no copy/);
+    }, /confirm/);
     assert.equal(kv.items.get("green-garden"), "{not json");
   });
 

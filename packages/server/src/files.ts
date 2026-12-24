@@ -9,7 +9,7 @@
 import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { FORMAT } from "@green-garden/storage";
+import { FORMAT, brokenList } from "@green-garden/storage";
 import { parseReminderState, type ReminderState } from "./reminders.ts";
 
 export interface SpaceFile {
@@ -85,6 +85,8 @@ export class SpaceFiles {
     if (!isObj(data) || data["format"] !== FORMAT) {
       throw new UnreadableSpaceError(name, "its data is not an export");
     }
+    const part = brokenList(data);
+    if (part !== undefined) throw new UnreadableSpaceError(name, `${part} is not a list`);
     return { revision, ...(feedToken === undefined ? {} : { feedToken }), data };
   }
 

@@ -244,7 +244,7 @@
   "tox.severity.3": "grave",
   "ics.summary": "Regar {n, plural, one {# planta} other {# plantas}}",
   "import.notJson": "no es un JSON válido, no se importó nada",
-  "import.notExport": "no es un archivo {format}, no se importó nada",
+  "import.notExport": "{part, select, plants {la lista de plantas que contiene no se puede leer, no se importó nada} rooms {la lista de habitaciones que contiene no se puede leer, no se importó nada} other {no es un archivo {format}, no se importó nada}}",
   "import.newerVersion": "la versión del archivo ({version}) es más reciente que la {supported}; se lee lo que se conoce",
   "import.invalidAwayDate": "días fuera: se ignoró una fecha no válida",
   "import.plantNotObject": "planta {n}: no es un objeto, conservada sin planificar",

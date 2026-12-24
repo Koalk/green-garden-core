@@ -244,7 +244,7 @@
   "tox.severity.3": "grave",
   "ics.summary": "Annaffiare {n, plural, one {# pianta} other {# piante}}",
   "import.notJson": "non è un JSON valido, niente importato",
-  "import.notExport": "non è un file {format}, niente importato",
+  "import.notExport": "{part, select, plants {l'elenco delle piante che contiene non si può leggere, niente importato} rooms {l'elenco delle stanze che contiene non si può leggere, niente importato} other {non è un file {format}, niente importato}}",
   "import.newerVersion": "la versione del file ({version}) è più recente della {supported}; si legge ciò che è noto",
   "import.invalidAwayDate": "giorni fuori: ignorata una data non valida",
   "import.plantNotObject": "pianta {n}: non è un oggetto, conservata ma non pianificata",

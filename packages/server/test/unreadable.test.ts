@@ -31,6 +31,12 @@ const garden = JSON.stringify({
   data: JSON.parse(exportData(emptyData())) as unknown,
 });
 
+/** The garden with `change` in its data. */
+function withData(change: object): string {
+  const file = JSON.parse(garden) as { data: object };
+  return JSON.stringify({ ...file, data: { ...file.data, ...change } });
+}
+
 function seed(text: string, space = "default"): void {
   writeFileSync(join(dir, `${space}.json`), text, "utf8");
 }
@@ -46,12 +52,17 @@ function failReads(code: string, space = "default"): void {
   syncBuiltinESMExports();
 }
 
-function ask(method: string, path: string, revision?: number): Promise<Reply> {
+function ask(
+  method: string,
+  path: string,
+  revision?: number,
+  body = exportData(emptyData()),
+): Promise<Reply> {
   return app.handle({
     method,
     path,
     headers: revision === undefined ? auth : { ...auth, "if-match": String(revision) },
-    ...(method === "PUT" ? { body: exportData(emptyData()) } : {}),
+    ...(method === "PUT" ? { body } : {}),
   });
 }
 
@@ -81,6 +92,10 @@ describe("a garden file that cannot be read is never taken for a new garden", ()
     "without a revision": JSON.stringify({ data: JSON.parse(exportData(emptyData())) as unknown }),
     "without its data": JSON.stringify({ revision: 3 }),
     "with data that is not an export": JSON.stringify({ revision: 3, data: { plants: [] } }),
+    "with plants as text": withData({ plants: "Fern, Monstera" }),
+    "with plants as null": withData({ plants: null }),
+    "with rooms as text": withData({ rooms: "Kitchen" }),
+    "with rooms as null": withData({ rooms: null }),
   };
   for (const [what, text] of Object.entries(damaged)) {
     it(`damaged: ${what}`, async () => {
@@ -103,6 +118,26 @@ describe("a garden file that cannot be read is never taken for a new garden", ()
   it("a missing file is still a new garden", async () => {
     assert.equal((await ask("GET", "/api/spaces/default")).status, 200);
     assert.equal((await ask("PUT", "/api/spaces/default", 0)).status, 200);
+  });
+});
+
+describe("a garden sent with plants or rooms that are not a list", () => {
+  for (const change of [{ plants: "Fern" }, { plants: null }, { rooms: "Kitchen" }]) {
+    it(`${JSON.stringify(change)} is refused and the stored garden stays`, async () => {
+      seed(garden);
+      const body = JSON.stringify({
+        ...(JSON.parse(exportData(emptyData())) as object),
+        ...change,
+      });
+      assert.equal((await ask("PUT", "/api/spaces/default", 3, body)).status, 400);
+      assert.equal(readFileSync(join(dir, "default.json"), "utf8"), garden);
+    });
+  }
+
+  it("a stored garden without either key is served and can be saved over", async () => {
+    seed(withData({ plants: undefined, rooms: undefined }));
+    assert.equal((await ask("GET", "/api/spaces/default")).status, 200);
+    assert.equal((await ask("PUT", "/api/spaces/default", 3)).status, 200);
   });
 });
 

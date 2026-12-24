@@ -26,9 +26,31 @@ is `packages/storage/src/exchange.ts`; the current version is `VERSION` there.
    "needs attention" with what is wrong. A build that can read it later drops the mark by itself. A
    **file** import (no option) may still refuse such a plant, with the warning shown. Loading from the
    server (`RemoteBackend`) is a store load: it keeps such plants and returns the issues.
+   A garden whose list of plants or rooms is damaged is not loaded at all: see "Plants or rooms that are
+   not a list".
 5. **The server stores the body it was sent** once the format check passes (not a re-serialised copy), so
    keys it does not know survive there too. Only a missing space file is a new garden: a file that is
    damaged or cannot be read (locked, no permission) answers 500 to every request and is left as it is.
+
+## Plants or rooms that are not a list
+
+`plants` or `rooms` that is there but is not a list (text, `null`, an object) makes the whole file unreadable,
+like text that is not JSON. It is not an empty garden: reading it as one would show nothing, and the next save
+would replace what is still in the file.
+
+- **`importData` returns empty data and the issue `import.notExport`**, with `part` (`plants` or `rooms`) in its
+  parameters. The code is the one for a file that is not an export, so a caller that refuses that refuses this.
+- **The browser store** keeps the text, copies it and refuses `save()` until `confirmOverwrite()`;
+  `lastLoad.unreadable` is set.
+- **The server** answers 500 to every request for that space and leaves the file. A PUT with such a body gets
+  400, and the stored garden stays.
+- **A file import is refused** with a message that names the list. Nothing changes.
+- **Rooms count too.** Without them the plants would still load, but the next save would lose every room's name,
+  light and sun hours.
+- **A missing key or an empty list is fine**: a garden without plants, or without rooms.
+
+A caller of `importData` must treat `import.notJson` and `import.notExport` as "not loaded": keep the stored text,
+tell the person, and never save the empty data that came with it unless they choose to overwrite.
 
 ## Values this build does not know
 
@@ -50,7 +72,7 @@ does this:
 
 Named in a warning and not kept: dates, stamps, IDs and checkpoints that cannot be read; a log entry
 without a usable date or outcome; malformed pins, drafts, spaces, rooms and members; a block of the wrong
-shape (`plants` that is not a list); and, because they could hold a password or an exact home point, unknown
+shape (`drafts` that is not a list); and, because they could hold a password or an exact home point, unknown
 keys inside `reminders` and `weather` and a home point that is not usable. The warning gives the key, never
 the value. A plant with an unknown watering style follows rule 4.
 
@@ -64,10 +86,10 @@ set of values needs a line in `packages/storage/test/unknown-values.test.ts`; th
 
 A file import is the user choosing to bring data in, so refusing a bad entry with a warning is fine. A
 store load runs on every start and is followed by a save, so anything dropped on load is lost for good.
-On a fatal problem (unparseable text, wrong format, higher version) the old text is backed up first and
-`store.lastLoad` carries the issues and the backup key for the UI to tell the user. The same text is copied
-once, however often it is loaded. With no room for the copy the load still works, `lastLoad.copyFailed` says
-so and `save()` refuses until `confirmOverwrite()`. Saves can fail (quota, storage error) and throw; the
+On a fatal problem (unparseable text, wrong format, plants or rooms that are not a list, higher version) the old
+text is backed up, `store.lastLoad` carries the issues and the backup key for the UI to tell the user, and
+`save()` refuses until `confirmOverwrite()`. The same text is copied once, however often it is loaded. With no
+room for the copy the load still works and `lastLoad.copyFailed` says so. Saves can fail (quota, storage error) and throw; the
 caller reports it.
 
 ## What the web page keeps in the browser

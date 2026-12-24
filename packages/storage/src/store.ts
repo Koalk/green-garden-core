@@ -58,9 +58,9 @@ function stamp(d: Date): string {
  *
  * Loading a store is not importing a file: plants that fail validation are kept and marked, and
  * on a fatal problem (unparseable text, a version higher than this build's) the old text is copied to
- * `<key>.backup-<timestamp>` before anything can be saved. A newer file is read but not overwritten
- * until `confirmOverwrite()` is called; nor is any text that could not be copied, for lack of room.
- * A load does not throw for that: `lastLoad` says it. A failed save throws.
+ * `<key>.backup-<timestamp>`, if there is room, and is not overwritten until `confirmOverwrite()` is
+ * called. A newer file is read; unparseable text, or a garden whose plants or rooms are not a list, gives
+ * empty data. A load does not throw for that: `lastLoad` says it. A failed save throws.
  */
 export class BrowserStore implements Store {
   private readonly kv: KeyValue;
@@ -94,7 +94,7 @@ export class BrowserStore implements Store {
     if (unreadable || newer !== undefined) {
       backupKey = this.copyOf(text);
       copyFailed = backupKey === undefined;
-      this.locked = newer !== undefined || copyFailed;
+      this.locked = true;
     }
     this.lastLoad = {
       issues: res.issues,
@@ -143,7 +143,9 @@ export class BrowserStore implements Store {
   }
   save(data: AppData): void {
     if (this.locked) {
-      throw new Error("the stored data is newer or has no copy; confirm before overwriting it");
+      throw new Error(
+        "the stored data is newer or could not be read; confirm before overwriting it",
+      );
     }
     const text = exportData(data);
     this.kv.setItem(this.key, text);

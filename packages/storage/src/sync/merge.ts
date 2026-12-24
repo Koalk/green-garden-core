@@ -261,7 +261,8 @@ function mergeLogs(
 ): Rec[] {
   const byKey = new Map<string, Rec>();
   for (const side of sides) {
-    ((side["logs"] as Rec[] | undefined) ?? []).forEach((entry, i) => {
+    const list = Array.isArray(side["logs"]) ? (side["logs"] as Rec[]) : [];
+    list.forEach((entry, i) => {
       const key =
         typeof entry["id"] === "string"
           ? entry["id"]
@@ -326,6 +327,9 @@ function mergePlant(a: Rec | undefined, b: Rec | undefined, ctx: Ctx): Rec | und
   if (history !== undefined) out["placementHistory"] = history;
   const logs = mergeLogs(String(one["id"]), [x, y], checkpoint?.cutoff, ctx.tombstones);
   if (logs.length > 0 || x["logs"] !== undefined || y["logs"] !== undefined) out["logs"] = logs;
+  // Logs that are not a list were set aside on load: they stay while neither copy has an entry.
+  const broken = [x["logs"], y["logs"]].filter((l) => l !== undefined && !Array.isArray(l));
+  if (logs.length === 0 && broken.length > 0) out["logs"] = broken.sort(byCanonical).at(-1);
 
   // A watering stamped after the removal brings the plant back.
   const removedAt = base.stamps["deleted"];

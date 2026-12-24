@@ -186,8 +186,13 @@ describe("start-up never throws", () => {
   });
 });
 
-describe("a stored garden whose plants or rooms are not a list", () => {
-  for (const change of [{ plants: "Fern" }, { plants: null }, { rooms: "Kitchen" }]) {
+describe("a stored garden whose plants, rooms or spaces are not a list", () => {
+  for (const change of [
+    { plants: "Fern" },
+    { plants: null },
+    { rooms: "Kitchen" },
+    { spaces: "Home" },
+  ]) {
     const text = JSON.stringify({ ...(JSON.parse(exportData(emptyData())) as object), ...change });
 
     it(`${JSON.stringify(change)} is held, copied and reported`, () => {
@@ -215,6 +220,48 @@ describe("a stored garden whose plants or rooms are not a list", () => {
       }
     });
   }
+});
+
+describe("a stored garden with damaged rooms and settings", () => {
+  const damaged = ["Kitchen", { name: "no id" }, null];
+  const text = JSON.stringify({
+    ...(JSON.parse(exportData(emptyData())) as object),
+    rooms: damaged,
+    settings: "damaged",
+  });
+  const stored = (kv: Box): { rooms: unknown[]; settings: unknown } =>
+    JSON.parse(kv.m.get(KEY) ?? "") as { rooms: unknown[]; settings: unknown };
+
+  it("keeps them while two tabs add a room each", () => {
+    const kv = new Box({ [KEY]: text });
+    const one = tab(kv);
+    const two = tab(kv);
+    one.file.save(addRoom(one.data, "Alpha"));
+    two.file.save(addRoom(two.data, "Beta"));
+    assert.deepEqual(stored(kv).rooms.slice(0, 3), damaged);
+    assert.deepEqual(roomNames(inBox(kv)), ["Alpha", "Beta"]);
+    assert.equal(stored(kv).settings, "damaged");
+  });
+
+  it("settings chosen in one tab stand when the other tab saves", () => {
+    const kv = new Box({ [KEY]: text });
+    const one = tab(kv);
+    const two = tab(kv);
+    one.file.save({ ...one.data, settings: { ...one.data.settings, locale: "es" } });
+    two.file.save(addRoom(two.data, "Beta"));
+    assert.equal(inBox(kv).settings.locale, "es");
+    assert.deepEqual(stored(kv).rooms.slice(0, 3), damaged);
+  });
+
+  it("an import replaces them, and undoing it brings them back", () => {
+    const kv = new Box({ [KEY]: text });
+    const { file, data } = tab(kv);
+    assert.equal(file.importOver(data, addRoom(emptyData(), "New"), "2026-11-10"), true);
+    assert.equal(stored(kv).rooms.length, 1);
+    assert.equal(file.stepImport("undo", inBox(kv)).ok, true);
+    assert.deepEqual(stored(kv).rooms, damaged);
+    assert.equal(stored(kv).settings, "damaged");
+  });
 });
 
 describe("Leave it on a damaged garden", () => {

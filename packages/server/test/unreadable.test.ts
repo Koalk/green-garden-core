@@ -121,8 +121,13 @@ describe("a garden file that cannot be read is never taken for a new garden", ()
   });
 });
 
-describe("a garden sent with plants or rooms that are not a list", () => {
-  for (const change of [{ plants: "Fern" }, { plants: null }, { rooms: "Kitchen" }]) {
+describe("a garden sent with plants, rooms or spaces that are not a list", () => {
+  for (const change of [
+    { plants: "Fern" },
+    { plants: null },
+    { rooms: "Kitchen" },
+    { spaces: "Home" },
+  ]) {
     it(`${JSON.stringify(change)} is refused and the stored garden stays`, async () => {
       seed(garden);
       const body = JSON.stringify({

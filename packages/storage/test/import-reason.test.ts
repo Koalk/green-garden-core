@@ -88,7 +88,7 @@ describe("why a file is refused", () => {
     assert.ok(typeof long === "string" && long.length <= 81 && long.endsWith("…"));
   });
 
-  for (const part of ["plants", "rooms"] as const) {
+  for (const part of ["plants", "rooms", "spaces"] as const) {
     for (const [value, kind] of [
       ["Fern", "text"],
       [null, "null"],

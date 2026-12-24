@@ -46,8 +46,8 @@ const BROKEN: Readonly<Record<string, unknown>> = {
   "a number": 3,
 };
 
-describe("a garden whose plants or rooms are not a list", () => {
-  for (const part of ["plants", "rooms"] as const) {
+describe("a garden whose plants, rooms or spaces are not a list", () => {
+  for (const part of ["plants", "rooms", "spaces"] as const) {
     for (const [what, value] of Object.entries(BROKEN)) {
       const text = garden({ [part]: value });
 
@@ -88,7 +88,8 @@ describe("a garden whose plants or rooms are not a list", () => {
         const store = new BrowserStore(kv);
         const data = store.load();
         assert.deepEqual(store.lastLoad, { issues: [] });
-        assert.deepEqual(data[part], []);
+        if (part === "spaces") assert.equal(data.spaces[0]?.name, "Home");
+        else assert.deepEqual(data[part], []);
         assert.equal(data.settings.hemisphere, "south");
         store.save(data);
         assert.equal(kv.items.size, 1);
@@ -105,6 +106,7 @@ describe("a garden whose plants or rooms are not a list", () => {
   it("brokenList names the part, and nothing for a garden that reads", () => {
     assert.equal(brokenList({ plants: "x", rooms: null }), "plants");
     assert.equal(brokenList({ plants: [], rooms: null }), "rooms");
+    assert.equal(brokenList({ plants: [], spaces: "Home" }), "spaces");
     assert.equal(brokenList({}), undefined);
     assert.equal(brokenList(JSON.parse(exportData(emptyData())) as object), undefined);
   });

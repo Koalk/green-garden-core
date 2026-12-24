@@ -249,7 +249,7 @@
   "importRefused.notJson": "{problem, select, empty {The file is empty.} at {The file is not valid JSON. Line {line}, column {column}: {message}} other {The file is not valid JSON: {message}}}",
   "importRefused.notExport": "{problem, select, part {Expected \"{part}\" to be a list, but it is {kind, select, null {null} text {text} number {a number} boolean {true or false} other {an object}}.} notObject {Expected a garden export (a JSON object with \"format\": \"{format}\"), but the file holds {kind, select, list {a list} null {null} text {text} number {a number} other {true or false}}.} noFormat {Expected \"format\": \"{format}\", but the file has no \"format\".} other {Expected \"format\": \"{format}\", but found \"format\": {found}.}}",
   "import.notJson": "not valid JSON, nothing imported",
-  "import.notExport": "{part, select, plants {the list of plants in it cannot be read, nothing imported} rooms {the list of rooms in it cannot be read, nothing imported} other {not a {format} file, nothing imported}}",
+  "import.notExport": "{part, select, plants {the list of plants in it cannot be read, nothing imported} rooms {the list of rooms in it cannot be read, nothing imported} spaces {the list of spaces in it cannot be read, nothing imported} other {not a {format} file, nothing imported}}",
   "import.newerVersion": "file version {version} is newer than {supported}; reading what is known",
   "import.invalidAwayDate": "away days: ignored an invalid date",
   "import.plantNotObject": "plant {n}: not an object, kept but not planned",

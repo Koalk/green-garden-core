@@ -249,7 +249,7 @@
   "importRefused.notJson": "{problem, select, empty {Il file è vuoto.} at {Il file non è un JSON valido. Riga {line}, colonna {column}: {message}} other {Il file non è un JSON valido: {message}}}",
   "importRefused.notExport": "{problem, select, part {\"{part}\" doveva essere un elenco, invece è {kind, select, null {null} text {testo} number {un numero} boolean {vero o falso} other {un oggetto}}.} notObject {Era attesa l'esportazione di un giardino (un oggetto JSON con \"format\": \"{format}\"), ma il file contiene {kind, select, list {un elenco} null {null} text {testo} number {un numero} other {vero o falso}}.} noFormat {Era atteso \"format\": \"{format}\", ma il file non ha \"format\".} other {Era atteso \"format\": \"{format}\", ma è stato trovato \"format\": {found}.}}",
   "import.notJson": "non è un JSON valido, niente importato",
-  "import.notExport": "{part, select, plants {l'elenco delle piante che contiene non si può leggere, niente importato} rooms {l'elenco delle stanze che contiene non si può leggere, niente importato} other {non è un file {format}, niente importato}}",
+  "import.notExport": "{part, select, plants {l'elenco delle piante che contiene non si può leggere, niente importato} rooms {l'elenco delle stanze che contiene non si può leggere, niente importato} spaces {l'elenco degli spazi che contiene non si può leggere, niente importato} other {non è un file {format}, niente importato}}",
   "import.newerVersion": "la versione del file ({version}) è più recente della {supported}; si legge ciò che è noto",
   "import.invalidAwayDate": "giorni fuori: ignorata una data non valida",
   "import.plantNotObject": "pianta {n}: non è un oggetto, conservata ma non pianificata",

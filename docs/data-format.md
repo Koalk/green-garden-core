@@ -26,28 +26,29 @@ is `packages/storage/src/exchange.ts`; the current version is `VERSION` there.
    "needs attention" with what is wrong. A build that can read it later drops the mark by itself. A
    **file** import (no option) may still refuse such a plant, with the warning shown. Loading from the
    server (`RemoteBackend`) is a store load: it keeps such plants and returns the issues.
-   A garden whose list of plants or rooms is damaged is not loaded at all: see "Plants or rooms that are
-   not a list".
+   A garden whose list of plants, rooms or spaces is damaged is not loaded at all: see "Plants, rooms or
+   spaces that are not a list".
 5. **The server stores the body it was sent** once the format check passes (not a re-serialised copy), so
    keys it does not know survive there too. Only a missing space file is a new garden: a file that is
    damaged or cannot be read (locked, no permission) answers 500 to every request and is left as it is.
 
-## Plants or rooms that are not a list
+## Plants, rooms or spaces that are not a list
 
-`plants` or `rooms` that is there but is not a list (text, `null`, an object) makes the whole file unreadable,
-like text that is not JSON. It is not an empty garden: reading it as one would show nothing, and the next save
-would replace what is still in the file.
+`plants`, `rooms` or `spaces` that is there but is not a list (text, `null`, an object) makes the whole file
+unreadable, like text that is not JSON. It is not an empty garden: reading it as one would show nothing, and the
+next save would replace what is still in the file.
 
-- **`importData` returns empty data and the issue `import.notExport`**, with `part` (`plants` or `rooms`) in its
-  parameters. The code is the one for a file that is not an export, so a caller that refuses that refuses this.
+- **`importData` returns empty data and the issue `import.notExport`**, with `part` (`plants`, `rooms` or
+  `spaces`) in its parameters. The code is the one for a file that is not an export, so a caller that refuses
+  that refuses this.
 - **The browser store** keeps the text, copies it and refuses `save()` until `confirmOverwrite()`;
   `lastLoad.unreadable` is set.
 - **The server** answers 500 to every request for that space and leaves the file. A PUT with such a body gets
   400, and the stored garden stays.
 - **A file import is refused** with a message that names the list. Nothing changes.
 - **Rooms count too.** Without them the plants would still load, but the next save would lose every room's name,
-  light and sun hours.
-- **A missing key or an empty list is fine**: a garden without plants, or without rooms.
+  light and sun hours. Without spaces it would lose their names and away days.
+- **A missing key or an empty list is fine**: a garden without plants, without rooms, or from before spaces.
 
 The issue of a refused file says why in its parameters, for the person to read. `import.notJson` has
 `problem` `empty`, `at` (with `message`, `line`, `column`) or `plain` (with `message`). `import.notExport`
@@ -75,9 +76,24 @@ does this:
   inside with it.
 - **Merging** treats such a value like any other: the later stamp wins.
 
+Damaged blocks that do not stop the load are kept the same way, but with a warning:
+
+- **Entries of `rooms` that are not an object or have no `id`** go back to their place in the list, whatever
+  happens to the good rooms.
+- **`settings`, `drafts`, `pins` or a plant's `logs` of the wrong shape** (`drafts` that is a text) go back while
+  the block still reads as empty, or as the default settings. The first setting, draft, pin or log entry made
+  here replaces the damaged block, and no copy of it is kept.
+- **Damaged `settings` lose what may be private first**: keys and texts that mention reminders, weather, a mail
+  server, a password or a home point are never kept. The warning says that the settings were ignored.
+- **When two copies are merged**, damaged logs stay while neither copy has an entry. The other damaged blocks are
+  those of the local copy; the incoming copy's are not taken over.
+
+An app that uses this package keeps the top-level `valuesNotRead` when it changes a garden (copy the whole
+object, do not build one from the keys you know) and writes with `exportData`.
+
 Named in a warning and not kept: dates, stamps, IDs and checkpoints that cannot be read; a log entry
-without a usable date or outcome; malformed pins, drafts, spaces, rooms and members; a block of the wrong
-shape (`drafts` that is not a list); and, because they could hold a password or an exact home point, unknown
+without a usable date or outcome; malformed entries of pins, drafts, spaces and members; `questionState`,
+`seasonal` or `sync` of the wrong shape; and, because they could hold a password or an exact home point, unknown
 keys inside `reminders` and `weather` and a home point that is not usable. The warning gives the key, never
 the value. A plant with an unknown watering style follows rule 4.
 
@@ -91,7 +107,7 @@ set of values needs a line in `packages/storage/test/unknown-values.test.ts`; th
 
 A file import is the user choosing to bring data in, so refusing a bad entry with a warning is fine. A
 store load runs on every start and is followed by a save, so anything dropped on load is lost for good.
-On a fatal problem (unparseable text, wrong format, plants or rooms that are not a list, higher version) the old
+On a fatal problem (unparseable text, wrong format, plants, rooms or spaces that are not a list, higher version) the old
 text is backed up, `store.lastLoad` carries the issues and the backup key for the UI to tell the user, and
 `save()` refuses until `confirmOverwrite()`. The same text is copied once, however often it is loaded. With no
 room for the copy the load still works and `lastLoad.copyFailed` says so. Saves can fail (quota, storage error) and throw; the

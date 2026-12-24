@@ -476,9 +476,7 @@ function parsePlant(
       ...(p.species === undefined ? {} : { species: "catalogue" as const }),
     };
   }
-  const reported = ["logs", "stamps", "invalid"].filter(
-    (k) => k !== "logs" || !Array.isArray(raw["logs"]),
-  );
+  const reported = ["stamps", "invalid"];
   for (const k of ["lastWatered", "anchor", "notBefore", "checkpoint"] as const)
     if (p[k] === undefined) reported.push(k);
   return { ...p, ...notRead(raw, p, reported) };
@@ -934,12 +932,37 @@ function warnShape(warn: Warn, field: string): void {
   warn("import.invalidField", `file: ignored invalid ${field}`, { label: "file", field });
 }
 
+/** What damaged settings may hold inside a list or a text: a password or an exact home point. */
+const PRIVATE = /reminders|weather|smtp|passw|\b(lat|lon)\b/i;
+
+/** `v` without what is private; undefined when that is all of it. A text is kept whole or not at all. */
+function withoutPrivate(v: unknown): unknown {
+  if (typeof v === "string") return PRIVATE.test(v) ? undefined : v;
+  if (Array.isArray(v)) return v.map(withoutPrivate).filter((x) => x !== undefined);
+  if (!isObj(v)) return v;
+  return Object.fromEntries(
+    Object.entries(v).flatMap(([k, x]) => {
+      const kept = PRIVATE.test(k) ? undefined : withoutPrivate(x);
+      return kept === undefined ? [] : [[k, kept]];
+    }),
+  );
+}
+
+/** The blocks of the wrong shape that do not stop a load: they are set aside and written back. */
+function brokenBlocks(raw: Obj): Obj {
+  const out: Obj = {};
+  for (const k of ["drafts", "pins"]) if (!Array.isArray(raw[k])) out[k] = raw[k];
+  if (!isObj(raw["settings"])) out["settings"] = withoutPrivate(raw["settings"]);
+  return out;
+}
+
 /**
- * The list of plants or rooms that is there but is not a list, if any. Such a document is damaged, not an
- * empty garden: reading on would show none, and the next save would replace what is still in the file.
+ * The list of plants, rooms or spaces that is there but is not a list, if any. Such a document is
+ * damaged, not an empty garden: reading on would show none, and the next save would replace what is
+ * still in the file.
  */
-export function brokenList(doc: object): "plants" | "rooms" | undefined {
-  return (["plants", "rooms"] as const).find((k) => {
+export function brokenList(doc: object): "plants" | "rooms" | "spaces" | undefined {
+  return (["plants", "rooms", "spaces"] as const).find((k) => {
     const v = (doc as Obj)[k];
     return v !== undefined && !Array.isArray(v);
   });
@@ -1035,7 +1058,7 @@ export function importData(text: string, options: ImportOptions = {}): ImportRes
   // In-memory data turned into text without `exportData` still has its values set aside.
   raw = fileDocument(raw);
   if (!isObj(raw)) return { data: emptyData(), warnings, issues };
-  for (const k of ["spaces", "drafts", "pins"])
+  for (const k of ["drafts", "pins"])
     if (raw[k] !== undefined && !Array.isArray(raw[k])) warnShape(warn, k);
   for (const k of ["settings", "questionState", "seasonal"])
     if (raw[k] !== undefined && !isObj(raw[k])) warnShape(warn, k);
@@ -1070,7 +1093,7 @@ export function importData(text: string, options: ImportOptions = {}): ImportRes
   });
   const rooms: (Omit<Room, "spaceId"> & { spaceId?: string })[] = [];
   const roomList: unknown[] = Array.isArray(raw["rooms"]) ? raw["rooms"] : [];
-  for (const r of roomList) {
+  for (const [i, r] of roomList.entries()) {
     const id = isObj(r) ? str(r["id"]) : undefined;
     if (isObj(r) && id !== undefined) {
       const light = LIGHTS.find((x) => x === r["light"]);
@@ -1092,7 +1115,10 @@ export function importData(text: string, options: ImportOptions = {}): ImportRes
         ...(r["deleted"] === true ? { deleted: true as const } : {}),
       };
       rooms.push({ ...room, ...notRead(r, room, ["stamps"]) });
-    } else warn("import.roomNoId", "ignored a room without id");
+    } else {
+      warn("import.roomNoId", "ignored a room without id");
+      rejectItem(roomList, i);
+    }
   }
   const drafts = parseDrafts(raw["drafts"], warn);
   const pins = parsePins(raw["pins"], warn);
@@ -1119,24 +1145,29 @@ export function importData(text: string, options: ImportOptions = {}): ImportRes
       );
     }
   }
+  const data = migrate(
+    {
+      ...unknownKeys(raw, TOP_KEYS),
+      ...(spaces.length === 0 ? {} : { spaces }),
+      plants,
+      rooms,
+      ...(drafts.length === 0 ? {} : { drafts }),
+      ...(pins.length === 0 ? {} : { pins }),
+      ...(questionState === undefined ? {} : { questionState }),
+      ...(seasonal === undefined ? {} : { seasonal }),
+      settings: parseSettings(raw["settings"], warn),
+      ...(sync === undefined ? {} : { sync }),
+    },
+    version,
+  );
+  // Compared with the migrated settings: those are what an export is held against.
+  const setAside = notRead(
+    { ...asked, ...brokenBlocks(raw), rooms: roomList },
+    { questionState: questionState ?? {}, seasonal, rooms, settings: data.settings },
+  );
   return {
     ...(version === undefined ? {} : { version }),
-    data: migrate(
-      {
-        ...unknownKeys(raw, TOP_KEYS),
-        ...(spaces.length === 0 ? {} : { spaces }),
-        plants,
-        rooms,
-        ...(drafts.length === 0 ? {} : { drafts }),
-        ...(pins.length === 0 ? {} : { pins }),
-        ...(questionState === undefined ? {} : { questionState }),
-        ...(seasonal === undefined ? {} : { seasonal }),
-        settings: parseSettings(raw["settings"], warn),
-        ...notRead(asked, { questionState: questionState ?? {}, seasonal }),
-        ...(sync === undefined ? {} : { sync }),
-      },
-      version,
-    ),
+    data: { ...data, ...setAside },
     warnings,
     issues,
   };

@@ -6,7 +6,8 @@
 //   - a form filled in before the other tab saved adds to that save instead of replacing it;
 //   - with full storage a message stays, the stored garden is unchanged, and Retry saves later;
 //   - blocked storage, and a damaged garden too large to copy, show a message and not "Loading...";
-//   - an import over a garden can be undone, and the undo undone;
+//   - the last three imports can be undone one by one, also after a reload, and brought back;
+//   - an import with no room for a copy of the garden changes nothing and says so;
 //   - "Leave it" on a damaged garden leaves the text as it is, whatever is edited afterwards.
 // Exit 1 on any failure. CHROME points at a browser when it is not found in the usual places.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -81,6 +82,17 @@ const goTo = async (p, hash) => {
   await p.evalIn(`location.hash = ${js(hash)}`);
   await sleep(100);
 };
+/** Takes all the room that is left in the browser's storage. */
+const fillStorage = (p) =>
+  p.evalIn(`(() => {
+    let filler = "";
+    for (let size = 1 << 20; size >= 1; size = Math.floor(size / 2)) {
+      for (;;) {
+        try { localStorage.setItem("filler", filler + "x".repeat(size)); filler += "x".repeat(size); }
+        catch { break; }
+      }
+    }
+  })()`);
 const gardenText = (n) =>
   JSON.stringify({
     format: "green-garden-export",
@@ -130,15 +142,7 @@ async function fullStorage() {
   await open(a);
   await addRoom(a, "Before");
   const before = await stored(a);
-  await a.evalIn(`(() => {
-    let filler = "";
-    for (let size = 1 << 20; size >= 1; size = Math.floor(size / 2)) {
-      for (;;) {
-        try { localStorage.setItem("filler", filler + "x".repeat(size)); filler += "x".repeat(size); }
-        catch { break; }
-      }
-    }
-  })()`);
+  await fillStorage(a);
   await addRoom(a, "Squeezed in");
   check(await has(a, "#save-failed"), "full storage: no message");
   await sleep(2500);
@@ -189,32 +193,51 @@ async function startUp() {
   );
 }
 
-async function importUndo() {
-  await seed(a, { [KEY]: gardenText(10) });
-  await open(a, "data");
-  const count = async () => (await garden(a)).plants.length;
-  await a.evalIn(`(() => {
+const importFile = (p, text) =>
+  p.evalIn(`(() => {
     const files = new DataTransfer();
-    files.items.add(new File([${js(gardenText(2))}], "garden.json", { type: "application/json" }));
+    files.items.add(new File([${js(text)}], "garden.json", { type: "application/json" }));
     const form = document.querySelector("form[data-form=import]");
     form.querySelector("input[type=file]").files = files.files;
     form.querySelector("button").click();
   })()`);
-  await a.until(`JSON.parse(localStorage.getItem(${js(KEY)})).plants.length === 2`);
-  check((await count()) === 2, "import: the file did not come in");
-  if (!(await has(a, "[data-action=import-swap]"))) {
-    check(false, "import: no Undo");
-    return;
-  }
+
+async function importUndo() {
+  await seed(a, { [KEY]: gardenText(10) });
   await open(a, "data");
-  check(await has(a, "[data-action=import-swap]"), "import: Undo is gone after a reload");
-  await click(a, "[data-action=import-swap]");
-  check((await count()) === 10, "import: Undo did not bring the 10 plants back");
+  const count = async () => (await garden(a)).plants.length;
+  for (const n of [2, 3, 4]) {
+    await importFile(a, gardenText(n));
+    await a.until(`JSON.parse(localStorage.getItem(${js(KEY)})).plants.length === ${n}`);
+    check((await count()) === n, `import: the file with ${n} plants did not come in`);
+  }
+  for (const n of [3, 2, 10]) {
+    await open(a, "data");
+    if (!(await has(a, "[data-action=import-undo]"))) {
+      check(false, `import: no Undo after a reload, to go back to ${n} plants`);
+      return;
+    }
+    await click(a, "[data-action=import-undo]");
+    check((await count()) === n, `import: Undo did not bring the ${n} plants back`);
+  }
+  check(!(await has(a, "[data-action=import-undo]")), "import: Undo offered with nothing left");
   await goTo(a, "plants");
   check(await shows(a, "Plant 10 of 10"), "import: the page does not show the garden again");
   await goTo(a, "data");
-  await click(a, "[data-action=import-swap]");
+  await click(a, "[data-action=import-redo]");
   check((await count()) === 2, "import: the undo cannot be undone");
+
+  await fillStorage(a);
+  // Compared in the page: a reply with all of a full storage can drop the DevTools connection.
+  await a.evalIn("void (window.storageBefore = JSON.stringify(localStorage))");
+  await importFile(a, gardenText(5));
+  check(await shows(a, "Nothing imported"), "import: no message when there is no room");
+  await click(a, "[data-action=import-undo]");
+  check(await shows(a, "Nothing changed"), "import: no message when Undo has no room");
+  check(
+    await a.evalIn("JSON.stringify(localStorage) === window.storageBefore"),
+    "import: something changed although there was no room",
+  );
 }
 
 async function leaveIt() {

@@ -9,7 +9,7 @@ import { loadBannerHtml, loadBannerState } from "./load-banner.ts";
 import {
   GARDEN_KEY,
   GardenFile,
-  importSwapHtml,
+  importStepsHtml,
   openBrowserStorage,
   saveFailedHtml,
 } from "./garden-file.ts";
@@ -734,7 +734,7 @@ function dataSection(): string {
     <form data-form="import"><label>${esc(t("data.import"))}
     <input type="file" name="file" accept="application/json,.json" required></label>
     <button type="submit">${esc(t("data.importButton"))}</button></form>
-    ${importSwapHtml(gate.readOnly ? undefined : file.importCopy())}
+    ${importStepsHtml(gate.readOnly ? {} : file.importCopies())}
     ${serverOnlyHtml(`${syncHtml(syncConfig)}
     ${remindersHtml(data)}
     <h3>${esc(t("ha.heading"))}</h3>
@@ -1005,17 +1005,19 @@ function act(el: HTMLElement, caughtUp: boolean): void {
     case "save-retry":
       commit(data, t("save.saved"));
       break;
-    case "import-swap": {
-      const back = file.swapImport(data, localIsoDate(new Date()));
-      if (back === undefined) {
-        notice.show(t("importCopy.failed"), { hold: true });
+    case "import-undo":
+    case "import-redo": {
+      const undo = action === "import-undo";
+      const r = file.stepImport(undo ? "undo" : "redo", data);
+      if (!r.ok) {
+        notice.show(t(r.reason === "noRoom" ? "importCopy.stepNoRoom" : "importCopy.failed"), {
+          hold: true,
+        });
         break;
       }
-      data = back;
+      data = r.data;
       render();
-      notice.show(
-        t(file.importCopy()?.before === "import" ? "importCopy.redone" : "importCopy.undone"),
-      );
+      notice.show(t(undo ? "importCopy.undone" : "importCopy.redone"));
       pushToServer();
       break;
     }

@@ -14,7 +14,7 @@ import {
   GardenFile,
   LoadGate,
   addRoom,
-  importSwapHtml,
+  importStepsHtml,
   loadBannerHtml,
   loadBannerState,
   openBrowserStorage,
@@ -212,63 +212,255 @@ describe("Leave it on a damaged garden", () => {
 describe("import and its undo", () => {
   const rooms = (...names: string[]): AppData => names.reduce(addRoom, emptyData());
 
-  it("keeps one copy; undo and redo swap the two gardens", () => {
-    const kv = new Box({ [KEY]: exportData(rooms("Old")) });
-    const a = tab(kv);
-    assert.equal(a.file.importCopy(), undefined);
-    assert.equal(a.file.importOver(a.data, rooms("New"), "2026-05-01"), true);
-    a.data = rooms("New");
-    assert.deepEqual(roomNames(inBox(kv)), ["New"]);
-    assert.deepEqual(a.file.importCopy(), { on: "2026-05-01", before: "import" });
-    a.data = a.file.save(addRoom(a.data, "Later"));
-    a.data = a.file.swapImport(a.data, "2026-05-02") ?? a.data;
-    assert.deepEqual(roomNames(a.data), ["Old"]);
-    assert.deepEqual(roomNames(inBox(kv)), ["Old"]);
-    assert.deepEqual(a.file.importCopy(), { on: "2026-05-02", before: "undo" });
-    a.data = a.file.swapImport(a.data, "2026-05-02") ?? a.data;
-    assert.deepEqual(roomNames(inBox(kv)), ["Later", "New"]);
-    a.file.importOver(a.data, rooms("Third"), "2026-05-03");
-    a.file.swapImport(rooms("Third"), "2026-05-03");
-    assert.deepEqual(roomNames(inBox(kv)), ["Later", "New"], "a new import replaces the copy");
+  /** A tab as the page drives it: what is on the page changes only when the step says it worked. */
+  class Page {
+    readonly file: GardenFile;
+    data: AppData;
+    constructor(kv: KeyValue) {
+      this.file = new GardenFile(kv);
+      this.data = this.file.load();
+    }
+    import(next: AppData, on = "2026-05-01"): boolean {
+      const ok = this.file.importOver(this.data, next, on);
+      if (ok) this.data = next;
+      return ok;
+    }
+    step(kind: "undo" | "redo"): string {
+      const r = this.file.stepImport(kind, this.data);
+      if (!r.ok) return r.reason;
+      this.data = r.data;
+      return roomNames(r.data).join();
+    }
+  }
+  const start = (...names: string[]): { kv: Box; page: Page } => {
+    const kv = new Box({ [KEY]: exportData(rooms("G0")) });
+    const page = new Page(kv);
+    for (const n of names) assert.equal(page.import(rooms(n), `2026-05-0${n.slice(1)}`), true);
+    return { kv, page };
+  };
+  const now = (kv: Box): string => roomNames(inBox(kv)).join();
+  const snapshot = (kv: Box): [string, string][] => [...kv.m];
+
+  it("three imports, then three undos across reloads, bring the first garden back", () => {
+    const { kv, page } = start("G1", "G2", "G3");
+    assert.deepEqual(page.file.importCopies(), { undo: { on: "2026-05-03", count: 3 } });
+    for (const g of ["G2", "G1", "G0"]) {
+      const reloaded = new Page(kv);
+      assert.equal(reloaded.step("undo"), g);
+      assert.equal(now(kv), g);
+    }
+    assert.deepEqual(new Page(kv).file.importCopies(), { redo: { on: "2026-05-01", count: 3 } });
+    assert.equal(new Page(kv).step("undo"), "unusable", "nothing further back");
+    assert.equal(now(kv), "G0");
   });
 
-  it("without room for the copy or for the import, nothing is imported and the old copy stays", () => {
-    const kv = new Box({ [KEY]: exportData(rooms("Old")) });
-    const a = tab(kv);
+  it("undone imports come back in order, with what was changed since, until the next import", () => {
+    const { kv, page } = start("G1", "G2");
+    page.data = page.file.save(addRoom(page.data, "Later"));
+    assert.equal(page.step("undo"), "G1");
+    assert.deepEqual(page.file.importCopies(), {
+      undo: { on: "2026-05-01", count: 1 },
+      redo: { on: "2026-05-02", count: 1 },
+    });
+    assert.equal(page.step("undo"), "G0");
+    assert.equal(page.step("redo"), "G1");
+    assert.equal(page.step("redo"), "G2,Later");
+    assert.equal(now(kv), "G2,Later");
+    page.step("undo");
+    page.import(rooms("G9"), "2026-05-09");
+    assert.deepEqual(page.file.importCopies(), { undo: { on: "2026-05-09", count: 2 } });
+    assert.equal(page.step("undo"), "G1");
+    assert.equal(page.step("undo"), "G0");
+  });
+
+  it("a fourth import drops only the oldest copy", () => {
+    const { page } = start("G1", "G2", "G3", "G4");
+    assert.equal(page.file.importCopies().undo?.count, 3);
+    assert.deepEqual(
+      [page.step("undo"), page.step("undo"), page.step("undo"), page.step("undo")],
+      ["G3", "G2", "G1", "unusable"],
+    );
+  });
+
+  it("without room for the new copy nothing is imported and every older copy stays", () => {
+    const { kv, page } = start();
     kv.full();
-    assert.equal(a.file.importOver(a.data, rooms("New"), "2026-05-01"), false);
-    assert.deepEqual(roomNames(inBox(kv)), ["Old"]);
+    assert.equal(page.import(rooms("G1")), false);
     assert.equal(kv.m.has(COPY), false);
-
     kv.limit = Infinity;
-    a.file.importOver(a.data, rooms("New"), "2026-05-01");
-    const copy = kv.m.get(COPY);
-    kv.limit = [...kv.m].reduce((n, [k, v]) => n + k.length + v.length, 0) + 200;
-    const big = rooms("x".repeat(5000));
-    assert.equal(a.file.importOver(rooms("New"), big, "2026-05-02"), false);
-    assert.deepEqual(roomNames(inBox(kv)), ["New"]);
-    assert.equal(kv.m.get(COPY), copy);
-    assert.equal(a.file.failed, false, "nothing is waiting to be saved");
+    for (const n of ["G1", "G2", "G3"]) page.import(rooms(n));
+    kv.full();
+    const before = snapshot(kv);
+    assert.equal(page.import(rooms("G4")), false);
+    assert.deepEqual(snapshot(kv), before);
+    assert.equal(page.file.failed, false, "nothing is waiting to be saved");
   });
 
-  it("a damaged copy is not offered", () => {
-    const kv = new Box({ [COPY]: "{nope" });
-    assert.equal(tab(kv).file.importCopy(), undefined);
-    kv.m.set(COPY, JSON.stringify({ on: "2026-05-01", before: "import", text: "{nope" }));
-    const a = tab(kv);
-    assert.equal(a.file.swapImport(a.data, "2026-05-02"), undefined);
-    assert.equal(kv.m.has(KEY), false, "and never replaces the garden");
+  it("an import that cannot be saved leaves the earlier copies as they were", () => {
+    const { kv, page } = start("G1", "G2", "G3");
+    const before = snapshot(kv);
+    kv.full();
+    kv.limit += 2000;
+    assert.equal(page.import(rooms("x".repeat(5000))), false);
+    assert.deepEqual(snapshot(kv), before);
+    kv.limit = Infinity;
+    assert.equal(page.import(rooms("G4")), true);
+    assert.deepEqual([page.step("undo"), page.step("undo")], ["G3", "G2"]);
   });
 
-  it("the block names what the button does, in every language", () => {
-    assert.equal(importSwapHtml(undefined), "");
+  it("whichever write fails, and all after it, no garden is lost", () => {
+    const act: Record<string, (p: Page) => unknown> = {
+      import: (p) => p.import(rooms("G9")),
+      undo: (p) => p.step("undo"),
+      redo: (p) => p.step("redo"),
+    };
+    for (const [name, run] of Object.entries(act)) {
+      for (let good = 0; good < 3; good++) {
+        const { kv, page } = start("G1", "G2", "G3");
+        if (name === "redo") page.step("undo");
+        const set = kv.setItem.bind(kv);
+        let left = good;
+        kv.setItem = (k, v) => {
+          if (left-- <= 0) throw new Error("QuotaExceededError");
+          set(k, v);
+        };
+        run(page);
+        const all = [...kv.m.values()].join();
+        for (const g of name === "import" && good >= 2
+          ? ["G1", "G2", "G3"]
+          : ["G0", "G1", "G2", "G3"])
+          assert.ok(all.includes(g), `${name}, ${String(good)} good writes: ${g} is lost`);
+        assert.equal(
+          roomNames(page.data).join(),
+          now(kv),
+          `${name}: the page shows what is stored`,
+        );
+      }
+    }
+  });
+
+  it("after an import that could not be saved, undoing the next one gives the first garden", () => {
+    const { kv, page } = start();
+    kv.full();
+    assert.equal(page.import(rooms("G1")), false);
+    kv.limit = Infinity;
+    page.import(rooms("G2"));
+    assert.equal(page.step("undo"), "G0");
+  });
+
+  it("a stored garden the page no longer shows is copied too", () => {
+    for (const kind of ["import", "undo", "redo"] as const) {
+      const { kv, page } = start("G1", "G2");
+      page.step("undo");
+      page.data = page.file.save(addRoom(page.data, "Stored"));
+      // The server's garden is on the page, and could not be saved over the stored one.
+      kv.limit = 0;
+      page.data = rooms("Server");
+      page.file.replace(page.data);
+      assert.equal(page.file.failed, true);
+      page.data = page.file.save(addRoom(page.data, "Edit"));
+      kv.limit = Infinity;
+      if (kind === "import") page.import(rooms("G3"));
+      else page.step(kind);
+      const back = kind === "undo" ? "redo" : "undo";
+      assert.equal(page.step(back), "Edit,Server", kind);
+      assert.equal(page.step(back), "G1,Stored", kind);
+    }
+  });
+
+  it("what another tab saved meanwhile is in the copy", () => {
+    const { kv, page } = start("G1");
+    const other = new Page(kv);
+    other.data = other.file.save(addRoom(other.data, "Other"));
+    page.import(rooms("G2"));
+    assert.equal(page.step("undo"), "G1,Other");
+    other.data = other.file.catchUp(other.data);
+    other.file.save(addRoom(other.data, "Again"));
+    assert.equal(page.step("undo"), "G0");
+    assert.equal(page.step("redo"), "Again,G1,Other");
+  });
+
+  it("undo without room for its own copy changes nothing", () => {
+    const { kv, page } = start("G1", "G2");
+    kv.full();
+    kv.limit += 250; // enough for the garden, not for one more copy
+    const before = snapshot(kv);
+    assert.equal(page.step("undo"), "noRoom");
+    assert.deepEqual(snapshot(kv), before);
+    assert.equal(roomNames(page.data).join(), "G2");
+  });
+
+  it("an undo that could not be saved keeps the imported garden for the next try", () => {
+    const { kv, page } = start("G1");
+    page.data = page.file.save(addRoom(rooms("Small"), "Edit"));
+    const set = kv.setItem.bind(kv);
+    kv.setItem = (k, v) => {
+      if (k === KEY) throw new Error("QuotaExceededError");
+      set(k, v);
+    };
+    const before = snapshot(kv);
+    assert.equal(page.step("undo"), "noRoom");
+    assert.deepEqual(snapshot(kv), before);
+    kv.setItem = set;
+    assert.equal(page.step("undo"), "G0");
+    assert.equal(page.step("redo"), "Edit,Small");
+  });
+
+  it("copies keep plants this page cannot read", () => {
+    const raw = JSON.parse(exportData(rooms("G0"))) as { plants: unknown[] };
+    raw.plants.push({ id: "mist-1", name: "Misty", style: "mist", intervalDays: 3 });
+    const kv = new Box({ [KEY]: JSON.stringify(raw) });
+    const page = new Page(kv);
+    page.import(rooms("G1"));
+    page.import(rooms("G2"));
+    for (const k of ["undo", "undo", "redo", "undo"] as const) page.step(k);
+    const back = JSON.parse(kv.m.get(KEY) ?? "") as { plants: { id: string; style: string }[] };
+    assert.deepEqual(
+      back.plants.map((p) => [p.id, p.style]),
+      [["mist-1", "mist"]],
+    );
+  });
+
+  it("a copy stored by the version that kept one still works, both ways", () => {
+    const old = (before: string): Box =>
+      new Box({
+        [KEY]: exportData(rooms("Now")),
+        [COPY]: JSON.stringify({ on: "2026-04-01", before, text: exportData(rooms("Kept")) }),
+      });
+    let page = new Page(old("import"));
+    assert.deepEqual(page.file.importCopies(), { undo: { on: "2026-04-01", count: 1 } });
+    page.import(rooms("G2"));
+    assert.deepEqual([page.step("undo"), page.step("undo")], ["Now", "Kept"]);
+    page = new Page(old("undo"));
+    assert.deepEqual(page.file.importCopies(), { redo: { on: "2026-04-01", count: 1 } });
+    assert.equal(page.step("redo"), "Kept");
+    assert.equal(page.step("undo"), "Now");
+  });
+
+  it("a damaged copy is not offered, and never replaces the garden", () => {
+    for (const bad of ["{nope", "3", "[]", `{"undo":3}`, `{"undo":[{"on":1}]}`]) {
+      assert.deepEqual(new Page(new Box({ [COPY]: bad })).file.importCopies(), {}, bad);
+    }
+    const kv = new Box({ [COPY]: JSON.stringify({ undo: [{ on: "2026-05-01", text: "{nope" }] }) });
+    assert.equal(new Page(kv).step("undo"), "unusable");
+    assert.equal(kv.m.has(KEY), false);
+  });
+
+  it("the block names what each button does, in every language", () => {
+    assert.equal(importStepsHtml({}), "");
     for (const l of ["en-GB", "es", "it"] as const) {
       setLocale(l);
-      const undo = importSwapHtml({ on: "2026-05-01", before: "import" });
-      const redo = importSwapHtml({ on: "2026-05-01", before: "undo" });
-      assert.match(undo, /data-action="import-swap"/);
+      const undo = importStepsHtml({ undo: { on: "2026-05-01", count: 3 } });
+      const both = importStepsHtml({
+        undo: { on: "2026-05-01", count: 1 },
+        redo: { on: "2026-05-02", count: 2 },
+      });
+      assert.match(undo, /data-action="import-undo"/);
+      assert.ok(!undo.includes("import-redo"));
+      assert.ok(undo.includes("3") && undo.includes("2026-05-01"));
       assert.ok(undo.includes(t("importCopy.undo").replaceAll("'", "&#39;")));
-      assert.notEqual(undo, redo);
+      assert.match(both, /data-action="import-undo"[\s\S]*data-action="import-redo"/);
+      assert.ok(both.includes("2026-05-02"));
     }
   });
 });

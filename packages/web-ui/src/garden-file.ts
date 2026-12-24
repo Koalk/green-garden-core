@@ -3,8 +3,8 @@
 /**
  * The page's hold on the stored garden. Every tab keeps its own copy in memory, so before a save (and
  * before an action) it looks whether another tab has saved, and puts its own change on top of that
- * newer copy. A save that fails is remembered until one works. An import keeps one copy of the garden
- * it replaces. Kept out of `app.ts` (which needs a page) so it can be tested.
+ * newer copy. A save that fails is remembered until one works. The gardens the last imports replaced
+ * are kept, so those imports can be undone. Kept out of `app.ts` (which needs a page) so it can be tested.
  */
 import {
   BrowserStore,
@@ -20,6 +20,8 @@ import { esc, t } from "./text.ts";
 
 export const GARDEN_KEY = "green-garden";
 export const IMPORT_COPY_KEY = `${GARDEN_KEY}.before-import`;
+/** How many imports can be undone. */
+export const IMPORT_COPIES = 3;
 
 type RemovableKv = KeyValue & Required<Pick<KeyValue, "removeItem">>;
 
@@ -43,10 +45,51 @@ export function openBrowserStorage(open: () => RemovableKv): { kv: RemovableKv; 
   }
 }
 
-/** What the kept copy is: the garden from before an import, or the one an undo put aside. */
-export interface ImportCopy {
+/** A kept garden, in the export format, and the day of the import that lies between it and the next. */
+interface ImportCopy {
   readonly on: string;
-  readonly before: "import" | "undo";
+  readonly text: string;
+}
+
+/** The gardens on both sides of the present one, each list with the nearest garden last. */
+interface ImportCopies {
+  /** From before the imports. */
+  readonly undo: readonly ImportCopy[];
+  /** Put aside by undoing imports. */
+  readonly redo: readonly ImportCopy[];
+}
+
+export type ImportStep = "undo" | "redo";
+
+/** For each direction that is possible: the day of the import it is about, and how many there are. */
+export type ImportSteps = {
+  readonly [K in ImportStep]?: { readonly on: string; readonly count: number };
+};
+
+export type StepResult =
+  | { readonly ok: true; readonly data: AppData }
+  /** Nothing changed: no room to keep the present garden too, or no copy that can be read. */
+  | { readonly ok: false; readonly reason: "noRoom" | "unusable" };
+
+function parseCopies(stored: string | null): ImportCopies {
+  let o: unknown;
+  try {
+    o = JSON.parse(stored ?? "null");
+  } catch {
+    o = null;
+  }
+  if (typeof o !== "object" || o === null) return { undo: [], redo: [] };
+  const list = (x: unknown): ImportCopy[] =>
+    (Array.isArray(x) ? (x as unknown[]) : []).flatMap((c) => {
+      if (typeof c !== "object" || c === null) return [];
+      const { on, text } = c as Record<string, unknown>;
+      return typeof on === "string" && typeof text === "string" ? [{ on, text }] : [];
+    });
+  const { undo, redo, before } = o as Record<string, unknown>;
+  // Earlier versions kept one garden, with `before` saying which way it goes.
+  if (before === "import") return { undo: list([o]), redo: [] };
+  if (before === "undo") return { undo: [], redo: list([o]) };
+  return { undo: list(undo), redo: list(redo) };
 }
 
 /** The data as a reload would read it, so two copies differ only where someone changed something. */
@@ -60,6 +103,8 @@ export class GardenFile {
   private readonly store: BrowserStore;
   /** The last readable text this tab loaded or saved: what its own changes are measured against. */
   private base: string | undefined;
+  /** The page shows a garden that was to replace the stored one and could not be saved. */
+  private apart = false;
 
   constructor(kv: KeyValue, blocked = false) {
     this.kv = kv;
@@ -69,6 +114,7 @@ export class GardenFile {
 
   load(): AppData {
     const data = this.gate.load();
+    this.apart = false;
     this.noteBase();
     return data;
   }
@@ -104,7 +150,9 @@ export class GardenFile {
   /** Puts a whole garden in place of the stored one (the server's copy): nothing is merged. */
   replace(next: AppData): void {
     if (this.store.changedElsewhere()) this.load();
-    if (!this.gate.readOnly) this.failed = !this.write(next);
+    if (this.gate.readOnly) return;
+    this.failed = !this.write(next);
+    if (this.failed) this.apart = true;
   }
 
   private write(next: AppData): boolean {
@@ -114,70 +162,101 @@ export class GardenFile {
       return false;
     }
     this.base = this.store.storedText();
+    this.apart = false;
     return true;
   }
 
-  private readCopy(): (ImportCopy & { readonly text: string }) | undefined {
+  private copies(): ImportCopies {
     try {
-      const o: unknown = JSON.parse(this.kv.getItem(IMPORT_COPY_KEY) ?? "null");
-      if (typeof o !== "object" || o === null) return undefined;
-      const { on, before, text } = o as Record<string, unknown>;
-      if (typeof on !== "string" || typeof text !== "string") return undefined;
-      return before === "import" || before === "undo" ? { on, before, text } : undefined;
+      return parseCopies(this.kv.getItem(IMPORT_COPY_KEY));
     } catch {
-      return undefined;
+      return { undo: [], redo: [] };
     }
   }
 
-  private putCopy(data: AppData, on: string, before: ImportCopy["before"]): boolean {
+  private putCopies(c: ImportCopies): boolean {
     try {
-      this.kv.setItem(IMPORT_COPY_KEY, JSON.stringify({ on, before, text: exportData(data) }));
+      this.kv.setItem(IMPORT_COPY_KEY, JSON.stringify(c));
       return true;
     } catch {
       return false;
     }
   }
 
-  /** The kept copy, when there is one to swap back to. */
-  importCopy(): ImportCopy | undefined {
-    const c = this.readCopy();
-    return c === undefined ? undefined : { on: c.on, before: c.before };
+  /** Which imports can be undone, and which undone ones can come back. */
+  importCopies(): ImportSteps {
+    const { undo, redo } = this.copies();
+    const last = (l: readonly ImportCopy[]): ImportSteps["undo"] => {
+      const c = l.at(-1);
+      return c === undefined ? undefined : { on: c.on, count: l.length };
+    };
+    const u = last(undo);
+    const r = last(redo);
+    return { ...(u === undefined ? {} : { undo: u }), ...(r === undefined ? {} : { redo: r }) };
+  }
+
+  /** What a write of another garden would take away: `current`, and the stored one if that differs. */
+  private present(current: AppData, on: string): ImportCopy[] {
+    const stored = this.apart ? this.kv.getItem(GARDEN_KEY) : null;
+    return [...(stored === null ? [] : [{ on, text: stored }]), { on, text: exportData(current) }];
   }
 
   /**
-   * Replaces the garden with an imported one, after keeping a copy of `current`. False when there is
-   * no room for both: then nothing changed. While saving is off, the import is on the page only.
+   * Writes `next` over the garden in an order that loses nothing wherever it stops: first `during`,
+   * which has every garden there is, then the garden, and only then `after`, without the copies that
+   * are no longer needed. False when either of the first two fails: then all is as it was.
    */
-  importOver(current: AppData, imported: AppData, on: string): boolean {
-    if (this.gate.readOnly) return true;
+  private writeKeeping(next: AppData, during: ImportCopies, after: ImportCopies): boolean {
     const earlier = this.kv.getItem(IMPORT_COPY_KEY);
-    if (!this.putCopy(current, on, "import")) return false;
-    if (this.write(imported)) {
+    if (!this.putCopies(during)) return false;
+    if (this.write(next)) {
       this.failed = false;
+      this.putCopies(after); // if this fails, there is a copy too many
       return true;
     }
-    // Nothing was replaced, so the copy from an earlier import is still the one to offer.
     try {
       if (earlier === null) this.kv.removeItem?.(IMPORT_COPY_KEY);
       else this.kv.setItem(IMPORT_COPY_KEY, earlier);
     } catch {
-      // the copy just made is the garden as it is: harmless to offer
+      // `during` stays: a copy too many
     }
     return false;
   }
 
-  /** Swaps the garden with the kept copy; undefined, with nothing changed, when that cannot be done. */
-  swapImport(current: AppData, on: string): AppData | undefined {
-    const copy = this.readCopy();
-    if (copy === undefined || this.gate.readOnly) return undefined;
+  /**
+   * Replaces the garden with an imported one and keeps the garden it replaces; imports undone before
+   * can then no longer come back. False when there is no room for both: then nothing changed. While
+   * saving is off, the import is on the page only.
+   */
+  importOver(current: AppData, imported: AppData, on: string): boolean {
+    const mine = this.catchUp(current);
+    if (this.gate.readOnly) return true;
+    const { undo, redo } = this.copies();
+    const all = [...undo, ...this.present(mine, on)];
+    return this.writeKeeping(
+      imported,
+      { undo: all, redo },
+      { undo: all.slice(-IMPORT_COPIES), redo: [] },
+    );
+  }
+
+  /** Goes one import back or forward again; the present garden is kept on the other side. */
+  stepImport(step: ImportStep, current: AppData): StepResult {
+    const mine = this.catchUp(current);
+    const kept = this.copies();
+    const from = kept[step];
+    const copy = from.at(-1);
+    if (copy === undefined || this.gate.readOnly) return { ok: false, reason: "unusable" };
     const back = importData(copy.text, { keepInvalid: true });
     if (back.issues.some((i) => i.code === "import.notJson" || i.code === "import.notExport")) {
-      return undefined;
+      return { ok: false, reason: "unusable" };
     }
-    if (!this.write(back.data)) return undefined;
-    this.failed = false;
-    this.putCopy(current, on, copy.before === "import" ? "undo" : "import");
-    return back.data;
+    const other = step === "undo" ? "redo" : "undo";
+    const during = { ...kept, [other]: [...kept[other], ...this.present(mine, copy.on)] };
+    const after = { ...during, [step]: from.slice(0, -1) };
+    return this.writeKeeping(back.data, during, after)
+      ? { ok: true, data: back.data }
+      : { ok: false, reason: "noRoom" };
   }
 }
 
@@ -192,10 +271,13 @@ export function saveFailedHtml(): string {
     <button type="button" class="secondary" data-action="export">${esc(t("data.download"))}</button></p></section>`;
 }
 
-/** Under the import form: the garden from before the last import, and the way back to it. */
-export function importSwapHtml(copy: ImportCopy | undefined): string {
-  if (copy === undefined) return "";
-  const undo = copy.before === "import";
-  return `<p>${esc(t(undo ? "importCopy.note" : "importCopy.undoneNote", { date: copy.on }))}</p>
-    <p><button type="button" class="secondary" data-action="import-swap">${esc(t(undo ? "importCopy.undo" : "importCopy.redo"))}</button></p>`;
+/** Under the import form: the way back through the last imports, and forward again. */
+export function importStepsHtml(steps: ImportSteps): string {
+  const block = (step: ImportStep, note: string): string => {
+    const s = steps[step];
+    if (s === undefined) return "";
+    return `<p>${esc(t(note, { n: s.count, date: s.on }))}</p>
+    <p><button type="button" class="secondary" data-action="import-${step}">${esc(t(`importCopy.${step}`))}</button></p>`;
+  };
+  return block("undo", "importCopy.note") + block("redo", "importCopy.undoneNote");
 }

@@ -66,7 +66,7 @@ depends = ["install"]
 run = "node scripts/static-check.mjs"
 
 [tasks.storage-check]
-description = "Headless Chrome check that the web page never loses an edit in silence: two tabs, full or blocked storage, import undo, a damaged garden (needs Chrome or Edge), its own CI step"
+description = "Headless Chrome check that the web page never loses an edit in silence: two tabs, full or blocked storage, undoing three imports, a damaged garden (needs Chrome or Edge), its own CI step"
 depends = ["install"]
 run = "node scripts/storage-check.mjs"
 

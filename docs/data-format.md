@@ -76,7 +76,7 @@ caller reports it.
 |---|---|
 | `green-garden` | The garden, in the export format. |
 | `green-garden.backup-<timestamp>` | A stored text that could not be read or came from a newer version, byte for byte. |
-| `green-garden.before-import` | The garden the last import replaced: `{ on, before, text }`. `text` is that garden in the export format, `on` the day and `before` is `import`, or `undo` once the import was undone. |
+| `green-garden.before-import` | The gardens from before the last three imports: `{ undo, redo }`, two lists of `{ on, text }` with the nearest garden last. `text` is a garden in the export format, `on` the day of its import. `redo` has the gardens put aside by undoing. A single `{ on, before, text }` from an earlier version is read as one entry of `undo` (`before` is `import`) or `redo` (`undo`). |
 
 - **Nothing is saved over a damaged or newer garden** until the person chooses to overwrite it. "Leave it"
   keeps saving off, and the page says so for as long as that lasts.
@@ -84,8 +84,10 @@ caller reports it.
   saved and puts its own change on top (`packages/web-ui/src/rebase.ts`). Different changes are both kept; on
   the same field the later save wins; two new records with the same ID both stay, one under a new ID.
 - **A save that fails stays on screen** with a way to try again and a download, until a save works.
-- **An import keeps one copy**, until the next import. Undoing swaps the two gardens, so the undo can be undone.
-  With no room for the copy, nothing is imported. The copy stays in this browser and is not in the export.
+- **The last three imports can be undone**, one at a time. Undoing keeps the present garden, so the import can
+  be brought back until the next import. The copies are written first and an old one is dropped only after the
+  garden is saved, so a write that fails loses nothing. With no room for one more copy, nothing is imported or
+  undone. The copies stay in this browser and are not in the export.
 
 ## Versions
 

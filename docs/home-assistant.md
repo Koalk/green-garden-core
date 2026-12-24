@@ -56,7 +56,8 @@ One **Green Garden** device for the whole home:
 
 Entity ids follow HA's naming from the device and entity names; yours may differ slightly. The bridge
 re-reads the server every few minutes and right after each button press, so the display follows edits
-made in the app. A press follows the same rules as the app: it is logged on the server, the plan moves,
+made in the app. The bridge may start before the server: plants and their buttons appear on the first
+re-read that works, and a plant added later gets its buttons the same way. A press follows the same rules as the app: it is logged on the server, the plan moves,
 and reminders for that plant resume if they had stopped (the stop rule counts only unactioned
 reminders). If another device saved at the same moment, the bridge retries once with the fresh data and
 then gives up (it logs a line; press again). When the bridge stops, the broker marks everything

@@ -22,7 +22,10 @@ import {
 /** What the bridge needs from MQTT (or any other way into HA). */
 export interface HaTransport {
   publish(m: Msg): Promise<void>;
-  /** Calls `onMessage` for every message on these topics, also after a reconnect. */
+  /**
+   * Calls `onMessage` for every message on these topics, also after a reconnect. Can be called again
+   * with more topics; when it rejects, none of these topics is kept.
+   */
   subscribe(
     topics: readonly string[],
     onMessage: (topic: string, payload: string) => void,
@@ -57,6 +60,9 @@ export class Bridge {
   private readonly o: BridgeOptions;
   private commands: ReadonlyMap<string, { plantId: string; action: ButtonAction }> = new Map();
   private published = new Set<string>();
+  private listening = false;
+  /** Button topics handed to the transport, which keeps them across reconnects; each one only once. */
+  private readonly subscribed = new Set<string>();
   private pending: Promise<unknown> = Promise.resolve();
 
   constructor(options: BridgeOptions) {
@@ -84,9 +90,30 @@ export class Bridge {
     });
     this.published = now;
     this.commands = snap.commands;
+    if (this.listening) await this.subscribeNew();
   }
 
-  /** Reads the plan and publishes everything. Returns false when the server could not be read. */
+  /** Listens on the button topics that are new since the last time. */
+  private async subscribeNew(): Promise<void> {
+    const topics = [...this.commands.keys()].filter((t) => !this.subscribed.has(t));
+    if (topics.length === 0) return;
+    // Marked before waiting: a sync and a press can both get here with the same new topic.
+    for (const t of topics) this.subscribed.add(t);
+    try {
+      await this.o.transport.subscribe(topics, (topic, payload) => {
+        this.pending = this.pending
+          .then(() => this.press(topic, payload))
+          .catch((e: unknown) => {
+            this.log(`press failed: ${String(e)}`);
+          });
+      });
+    } catch (e) {
+      for (const t of topics) this.subscribed.delete(t);
+      throw e;
+    }
+  }
+
+  /** Reads the plan, publishes everything and listens for new plants' buttons once started. Returns false when the server could not be read. */
   async sync(): Promise<boolean> {
     const r = await this.o.backend.load();
     if (!r.ok) {
@@ -97,16 +124,13 @@ export class Bridge {
     return true;
   }
 
-  /** Publishes, then listens for button presses. */
+  /**
+   * Publishes, then listens for button presses. When the server cannot be read yet there is nothing to
+   * listen to; the first `sync` that works does both.
+   */
   async start(): Promise<void> {
+    this.listening = true;
     await this.sync();
-    await this.o.transport.subscribe([...this.commands.keys()], (topic, payload) => {
-      this.pending = this.pending
-        .then(() => this.press(topic, payload))
-        .catch((e: unknown) => {
-          this.log(`press failed: ${String(e)}`);
-        });
-    });
   }
 
   /** Resolves when the presses received so far are handled (tests, shutdown). */

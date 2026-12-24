@@ -194,6 +194,31 @@ describe("MQTT transport", () => {
     assert.deepEqual(wires[1]?.types(), ["10", "82"]);
   });
 
+  it("a subscription that was refused is forgotten, so trying again delivers a message once", async () => {
+    const wires: FakeWire[] = [];
+    const t = new MqttTransport({
+      open: () => {
+        const w = new FakeWire();
+        wires.push(w);
+        return w;
+      },
+      clientId: "gg",
+      schedule: () => () => undefined,
+    });
+    const got: string[] = [];
+    const listen = (topic: string): void => {
+      got.push(topic);
+    };
+    const first = t.subscribe(["a/b"], listen);
+    wires[0]?.drop();
+    await assert.rejects(first, /closed/);
+    const second = t.subscribe(["a/b"], listen);
+    wires[1]?.receive("20020000");
+    await second;
+    wires[1]?.receive("30070003612f626869");
+    assert.deepEqual(got, ["a/b"]);
+  });
+
   it("sends a ping on the keep-alive timer and a clean DISCONNECT on close", async () => {
     const wire = new FakeWire();
     const pings: (() => void)[] = [];

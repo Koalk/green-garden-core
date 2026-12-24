@@ -273,12 +273,19 @@ export class MqttTransport implements HaTransport {
     topics: readonly string[],
     onMessage: (topic: string, payload: string) => void,
   ): Promise<void> {
-    this.subs.push({ topics, handler: onMessage });
+    const sub = { topics, handler: onMessage };
+    this.subs.push(sub);
     if (this.connected) {
       this.wire?.write(encodeSubscribe(this.nextId++, topics));
       return;
     }
-    await this.connect(); // the CONNACK handler sends the SUBSCRIBE
+    try {
+      await this.connect(); // the CONNACK handler sends the SUBSCRIBE
+    } catch (e) {
+      // The caller tries again; keeping this one too would deliver every message twice.
+      this.subs.splice(this.subs.indexOf(sub), 1);
+      throw e;
+    }
   }
 
   close(): Promise<void> {

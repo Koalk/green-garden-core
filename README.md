@@ -73,6 +73,10 @@ overwrite each other: a save based on an old copy is refused (HTTP 409) and the 
   through your own SMTP account. The address, SMTP host and user, and the time live in the space's
   `settings.reminders` block (no secrets); the password is only read from `GREEN_GARDEN_SMTP_PASSWORD`.
   A plant stops being mentioned after 3 reminders nobody acted on; any log for it starts them again.
+  What was sent is kept in `<space>.reminders.json` in the data folder. If that file cannot be written the
+  day's mail still goes out once and the server logs it; only a restart before it can be written may repeat
+  the mail. Damaged parts of the file count as nothing sent: that day's mail may come once more, and the
+  count of 3 starts again.
 - **Not included:** accounts and logins (one shared token), TLS (put a reverse proxy in front if the
   server leaves your home network), web push.
 

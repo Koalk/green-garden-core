@@ -8,6 +8,7 @@ export {
   STOP_AFTER,
   dueReminder,
   minutesOfDay,
+  parseReminderState,
   recordSent,
   type DueReminder,
   type ReminderState,
@@ -21,6 +22,6 @@ export {
   type SmtpReply,
 } from "./mail.ts";
 export { openSmtp } from "./smtp-socket.ts";
-export { runReminderTick, startScheduler, type TickDeps, type TickResult } from "./scheduler.ts";
+export { createReminderTick, startScheduler, type TickDeps, type TickResult } from "./scheduler.ts";
 export { makeSmtpTransport, smtpEndpoint } from "./transport.ts";
 export { fileCacheStore } from "./weather-store.ts";

@@ -19,6 +19,33 @@ export interface ReminderState {
   readonly lastSentDate?: string;
 }
 
+function isDates(v: unknown): v is readonly string[] {
+  return Array.isArray(v) && v.every((d) => typeof d === "string");
+}
+
+/**
+ * Reads a saved record, keeping every part that is usable. `damaged` says something was not: those parts
+ * count as "nothing sent", because one mail too many is noticed and a missing one is not.
+ */
+export function parseReminderState(raw: unknown): {
+  readonly state: ReminderState;
+  readonly damaged: boolean;
+} {
+  if (typeof raw !== "object" || raw === null) return { state: { sent: {} }, damaged: true };
+  const { sent, lastSentDate } = raw as Record<string, unknown>;
+  const isMap = typeof sent === "object" && sent !== null && !Array.isArray(sent);
+  const entries: [string, unknown][] = isMap ? Object.entries(sent) : [];
+  const good = entries.filter((e): e is [string, readonly string[]] => isDates(e[1]));
+  const dateOk = lastSentDate === undefined || typeof lastSentDate === "string";
+  return {
+    state: {
+      sent: Object.fromEntries(good),
+      ...(typeof lastSentDate === "string" ? { lastSentDate } : {}),
+    },
+    damaged: !isMap || good.length < entries.length || !dateOk,
+  };
+}
+
 export interface DueReminder {
   readonly plantIds: readonly string[];
   readonly names: readonly string[];

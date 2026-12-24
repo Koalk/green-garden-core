@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
 import { emptyData, exportData } from "@green-garden/storage";
-import { createApp, runReminderTick, type App, type Reply } from "../src/index.ts";
+import { createApp, createReminderTick, type App, type Reply } from "../src/index.ts";
 
 const TOKEN = "test-token";
 const auth = { authorization: `Bearer ${TOKEN}` };
@@ -147,9 +147,8 @@ describe("one unreadable garden does not take the others down", () => {
       }),
     );
     const mails: string[] = [];
-    const r = await runReminderTick({
+    const r = await createReminderTick({
       files: app.files,
-      now: new Date(2026, 10, 2, 9, 0),
       password: "",
       makeTransport: () => ({
         send: (m) => {
@@ -157,7 +156,7 @@ describe("one unreadable garden does not take the others down", () => {
           return Promise.resolve();
         },
       }),
-    });
+    })(new Date(2026, 10, 2, 9, 0));
     assert.deepEqual(mails, ["me@example.org"]);
     assert.equal(r.errors.length, 1);
     assert.match(r.errors[0] ?? "", /^a-broken: /);

@@ -7,10 +7,10 @@
  * check and the write cannot interleave.
  */
 import { randomBytes } from "node:crypto";
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { FORMAT } from "@green-garden/storage";
-import type { ReminderState } from "./reminders.ts";
+import { parseReminderState, type ReminderState } from "./reminders.ts";
 
 export interface SpaceFile {
   readonly revision: number;
@@ -104,21 +104,38 @@ export class SpaceFiles {
   private async writeAtomic(file: string, value: unknown): Promise<void> {
     await mkdir(this.dir, { recursive: true });
     const tmp = join(this.dir, `.${file}.${randomBytes(6).toString("hex")}.tmp`);
-    await writeFile(tmp, JSON.stringify(value, null, 2), "utf8");
-    await rename(tmp, join(this.dir, file));
+    try {
+      await writeFile(tmp, JSON.stringify(value, null, 2), "utf8");
+      await rename(tmp, join(this.dir, file));
+    } catch (e) {
+      // A write that is tried again every minute must not leave a file each time.
+      await rm(tmp, { force: true }).catch(() => undefined);
+      throw e;
+    }
   }
 
-  /** Reminder bookkeeping for a space, kept apart so sending an email never changes the data revision. */
-  async readState(name: string): Promise<ReminderState> {
+  /**
+   * Reminder bookkeeping for a space, kept apart so sending an email never changes the data revision.
+   * No file means nothing was sent yet. A file that cannot be read, or only in part, gives what is
+   * usable plus the `problem`; it never throws, so it cannot stop the reminders.
+   */
+  async readState(name: string): Promise<{ state: ReminderState; problem?: string }> {
+    let text: string;
     try {
-      const raw: unknown = JSON.parse(
-        await readFile(join(this.dir, `${name}.reminders.json`), "utf8"),
-      );
-      if (typeof raw === "object" && raw !== null && "sent" in raw) return raw as ReminderState;
-    } catch {
-      // no state yet
+      text = await readFile(join(this.dir, `${name}.reminders.json`), "utf8");
+    } catch (e) {
+      if (isMissing(e)) return { state: { sent: {} } };
+      const code = isObj(e) && typeof e["code"] === "string" ? e["code"] : "read error";
+      return { state: { sent: {} }, problem: `the reminder record cannot be read (${code})` };
     }
-    return { sent: {} };
+    let raw: unknown;
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      raw = undefined;
+    }
+    const { state, damaged } = parseReminderState(raw);
+    return damaged ? { state, problem: "the reminder record is damaged" } : { state };
   }
 
   async writeState(name: string, state: ReminderState): Promise<void> {

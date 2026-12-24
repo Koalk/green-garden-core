@@ -39,7 +39,8 @@ export function openSmtp(
     const attach = (s: Socket): void => {
       s.setTimeout(TIMEOUT_MS, () => {
         failure = new Error("SMTP connection timed out");
-        s.destroy();
+        // With the error, so a connection that never opens rejects instead of waiting for ever.
+        s.destroy(failure);
         settle();
       });
       s.on("data", (chunk: Buffer) => {

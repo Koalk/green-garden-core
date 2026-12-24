@@ -57,11 +57,13 @@ class FakeTransport implements HaTransport {
   published: Msg[] = [];
   subscribed: string[] = [];
   handler: ((topic: string, payload: string) => void) | undefined;
+  failSubscribe = false;
   publish(m: Msg): Promise<void> {
     this.published.push(m);
     return Promise.resolve();
   }
   subscribe(topics: readonly string[], h: (topic: string, payload: string) => void): Promise<void> {
+    if (this.failSubscribe) return Promise.reject(new Error("broker gone"));
     this.subscribed.push(...topics);
     this.handler = h;
     return Promise.resolve();
@@ -198,5 +200,62 @@ describe("HA bridge", () => {
     await stuck.start();
     assert.deepEqual(await stuck.press(WATERED, "PRESS"), { ok: false, reason: "unreachable" });
     assert.deepEqual(methods, ["GET", "GET"], "no PUT was sent");
+  });
+
+  const P1 = ["green-garden/default/p1/still_wet/press", WATERED];
+  const P2 = ["green-garden/default/p2/still_wet/press", "green-garden/default/p2/watered/press"];
+  const addPlant = (): void => {
+    const [fern] = world().plants;
+    assert.ok(fern);
+    backend.data = { ...backend.data, plants: [...backend.data.plants, { ...fern, id: "p2" }] };
+    backend.revision += 1;
+  };
+
+  it("a server that was down at the start gets its buttons on the first sync that works", async () => {
+    backend.failLoad = "unreachable";
+    await bridge.start();
+    assert.deepEqual(transport.subscribed, []);
+    backend.failLoad = undefined;
+    await bridge.sync();
+    await bridge.sync();
+    assert.deepEqual(transport.subscribed.sort(), P1);
+    transport.handler?.(WATERED, "PRESS");
+    await bridge.idle();
+    assert.equal(backend.saves.length, 1);
+  });
+
+  it("a plant added later gets its buttons, and no topic is subscribed twice", async () => {
+    await bridge.start();
+    addPlant();
+    await bridge.sync();
+    await bridge.sync();
+    assert.deepEqual(transport.subscribed.sort(), [...P1, ...P2]);
+  });
+
+  it("overlapping syncs subscribe a new topic once", async () => {
+    await bridge.start();
+    addPlant();
+    await Promise.all([bridge.sync(), bridge.sync()]);
+    assert.deepEqual(transport.subscribed.sort(), [...P1, ...P2]);
+  });
+
+  it("a plant removed and added again is not subscribed twice", async () => {
+    await bridge.start();
+    const before = backend.data;
+    backend.data = emptyData();
+    await bridge.sync();
+    backend.data = before;
+    await bridge.sync();
+    assert.deepEqual(transport.subscribed.sort(), P1);
+  });
+
+  it("a subscription that failed is tried again on the next sync", async () => {
+    await bridge.start();
+    addPlant();
+    transport.failSubscribe = true;
+    await assert.rejects(bridge.sync(), /broker gone/);
+    transport.failSubscribe = false;
+    await bridge.sync();
+    assert.deepEqual(transport.subscribed.sort(), [...P1, ...P2]);
   });
 });

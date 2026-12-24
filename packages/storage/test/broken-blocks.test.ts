@@ -247,3 +247,85 @@ describe("merging a garden with damaged blocks", () => {
     }
   });
 });
+
+describe("merging a plant with damaged values", () => {
+  const STAMP = "000000000002-0000-aaaaaaaaaaaaaaaa";
+  const MOVE = { on: "2026-11-05", placement: "outdoor_pot" };
+  const LOG = { date: "2026-11-10", outcome: "done", id: "0000000000000001", at: STAMP };
+  const CHECKPOINT = { cutoff: "2026-11-01", seed: {} };
+  const withPlant = (change: Loose): AppData => load(garden({ plants: [{ ...PLANT, ...change }] }));
+  /** A plant this build cannot read is kept whole, so nothing in it was checked on load. */
+  const unreadable = (change: Loose): AppData => withPlant({ style: "unheard of", ...change });
+
+  /** The plant after a merge and a save. Both orders have to give the same one. */
+  function merged(a: AppData, b: AppData): Loose {
+    const [one, other] = [merge(a, b).doc, merge(b, a).doc].map(
+      (d) => (parsed(visit(exportData(d)))["plants"] as Loose[])[0],
+    );
+    assert.ok(one);
+    assert.deepEqual(one, other, "the order of the copies does not matter");
+    return one;
+  }
+
+  for (const [what, value] of [...DAMAGED, AS_OBJECT]) {
+    it(`a placement history as ${what} stays while neither copy has a move`, () => {
+      const bad = withPlant({ placementHistory: value });
+      assert.deepEqual(merged(bad, withPlant({}))["placementHistory"], value);
+      assert.deepEqual(merged(bad, bad)["placementHistory"], value);
+    });
+
+    it(`a placement history as ${what} gives way to the other copy's moves`, () => {
+      const bad = withPlant({ placementHistory: value });
+      const good = withPlant({ placementHistory: [MOVE] });
+      assert.deepEqual(merged(bad, good)["placementHistory"], [MOVE]);
+    });
+  }
+
+  it("two damaged histories: both orders keep the same one", () => {
+    const kept = merged(withPlant({ placementHistory: 3 }), withPlant({ placementHistory: "x" }));
+    assert.ok([3, "x"].includes(kept["placementHistory"] as string));
+  });
+
+  it("damaged moves in a list stay beside the good ones", () => {
+    const bad = withPlant({ placementHistory: [null, 7, { ...MOVE, on: "2026-11-01" }] });
+    const history = merged(bad, withPlant({ placementHistory: [MOVE] }))["placementHistory"];
+    const has = (v: unknown): boolean =>
+      (history as unknown[]).some((e) => JSON.stringify(e) === JSON.stringify(v));
+    assert.equal((history as unknown[]).length, 4);
+    for (const v of [null, 7, MOVE, { ...MOVE, on: "2026-11-01" }]) assert.ok(has(v));
+  });
+
+  for (const [what, checkpoint] of [
+    ["null", null],
+    ["text", "x"],
+    ["one with a number for a cutoff", { cutoff: 5, seed: {} }],
+    ["one with a cutoff that is no date", { cutoff: "soon", seed: {} }],
+    ["one without a seed", { cutoff: "2026-12-01" }],
+  ] as const) {
+    it(`an unreadable plant's checkpoint as ${what} drops no entry and gives way`, () => {
+      const bad = unreadable({ checkpoint, logs: [LOG] });
+      const kept = merged(bad, unreadable({}));
+      assert.deepEqual(kept["checkpoint"], checkpoint);
+      assert.deepEqual(kept["logs"], [LOG]);
+      const good = merged(bad, unreadable({ checkpoint: CHECKPOINT }));
+      assert.deepEqual(good["checkpoint"], CHECKPOINT);
+      assert.deepEqual(good["logs"], [LOG]);
+    });
+  }
+
+  for (const [what, stamps] of [
+    ["null", null],
+    ["text", "x"],
+    ["a number", 3],
+    ["a list", ["x"]],
+    ["an object with a number", { name: 5 }],
+  ] as const) {
+    it(`an unreadable plant's stamps as ${what} stay until there is a good one`, () => {
+      const bad = unreadable({ stamps });
+      assert.deepEqual(merged(bad, unreadable({}))["stamps"], stamps);
+      assert.deepEqual(merged(bad, load(garden({ plants: [] })))["stamps"], stamps);
+      const good = merged(bad, unreadable({ stamps: { name: STAMP } }));
+      assert.deepEqual(good["stamps"], { name: STAMP });
+    });
+  }
+});

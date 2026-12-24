@@ -85,8 +85,10 @@ Damaged blocks that do not stop the load are kept the same way, but with a warni
   here replaces the damaged block, and no copy of it is kept.
 - **Damaged `settings` lose what may be private first**: keys and texts that mention reminders, weather, a mail
   server, a password or a home point are never kept. The warning says that the settings were ignored.
-- **When two copies are merged**, damaged logs stay while neither copy has an entry. The other damaged blocks are
-  those of the local copy; the incoming copy's are not taken over.
+- **When two copies are merged**, damaged logs stay while neither copy has an entry, and a damaged
+  `placementHistory` while neither has a move. The checkpoint and stamps of a plant that cannot be read stay
+  until the other copy has usable ones. The other damaged blocks are those of the local copy; the incoming
+  copy's are not taken over.
 
 An app that uses this package keeps the top-level `valuesNotRead` when it changes a garden (copy the whole
 object, do not build one from the keys you know) and writes with `exportData`.

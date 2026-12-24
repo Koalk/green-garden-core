@@ -16,6 +16,7 @@
  * Records are handled as loose objects inside this file so keys this build does not know are carried.
  */
 
+import { parseDate } from "@green-garden/engine";
 import { readRecords } from "../exchange.ts";
 import { NOT_READ_KEY, fileRecord } from "../unread.ts";
 import type { AppData, Plant, Room, Space, SyncBlock, SyncMember } from "../model.ts";
@@ -85,8 +86,18 @@ function canonical(v: unknown): string {
 const str = (v: unknown): string => (typeof v === "string" ? v : "");
 const cmpText = (x: string, y: string): number => (x < y ? -1 : x > y ? 1 : 0);
 const byCanonical = (a: unknown, b: unknown): number => cmpText(canonical(a), canonical(b));
-const maxStamp = (a: string, b: string): string => (compareStamps(a, b) >= 0 ? a : b);
-const stampsOf = (r: Rec | undefined): StampMap => (r?.["stamps"] as StampMap | undefined) ?? {};
+const isRec = (v: unknown): v is Rec => typeof v === "object" && v !== null && !Array.isArray(v);
+/** The later stamp. Damaged ones all read as stamp 0, so their text breaks the tie. */
+const maxStamp = (a: string, b: string): string =>
+  (compareStamps(a, b) || byCanonical(a, b)) >= 0 ? a : b;
+const stampsOf = (r: Rec | undefined): StampMap =>
+  isRec(r?.["stamps"]) ? (r["stamps"] as StampMap) : {};
+/** Of the damaged values two copies hold for one key, the one both devices choose. */
+const pickDamaged = (values: readonly unknown[]): unknown =>
+  values
+    .filter((v) => v !== undefined)
+    .sort(byCanonical)
+    .at(-1);
 const sortKeys = <T>(o: { [k: string]: T }): { [k: string]: T } =>
   Object.fromEntries(Object.entries(o).sort(([x], [y]) => cmpText(x, y)));
 
@@ -243,13 +254,21 @@ function soloFields(r: Rec, skip: ReadonlySet<string>) {
 
 // ---------- plants ----------
 
-type Checkpoint = { cutoff?: string };
+type Checkpoint = { cutoff: string };
+
+/** A checkpoint that can be used. An unreadable plant may carry any value there. */
+function checkpointOf(r: Rec): Checkpoint | undefined {
+  const c = r["checkpoint"];
+  const usable =
+    isRec(c) && parseDate(str(c["cutoff"])) !== undefined && isRec(c["seed"]) ? c : undefined;
+  return usable as Checkpoint | undefined;
+}
 
 function pickCheckpoint(a: Rec, b: Rec): Checkpoint | undefined {
-  const ca = a["checkpoint"] as Checkpoint | undefined;
-  const cb = b["checkpoint"] as Checkpoint | undefined;
+  const ca = checkpointOf(a);
+  const cb = checkpointOf(b);
   if (ca === undefined || cb === undefined) return ca ?? cb;
-  if (ca.cutoff !== cb.cutoff) return (ca.cutoff ?? "") > (cb.cutoff ?? "") ? ca : cb;
+  if (ca.cutoff !== cb.cutoff) return ca.cutoff > cb.cutoff ? ca : cb;
   return byCanonical(ca, cb) >= 0 ? ca : cb;
 }
 
@@ -284,15 +303,21 @@ function mergeLogs(
     );
 }
 
-/** Moves are events: the union of both histories, oldest first, an identical move kept once. */
-function mergeHistory(a: Rec, b: Rec): Rec[] | undefined {
-  const lists = [a["placementHistory"], b["placementHistory"]] as (Rec[] | undefined)[];
-  if (lists[0] === undefined && lists[1] === undefined) return undefined;
-  const unique = new Map<string, Rec>();
-  for (const e of [...(lists[0] ?? []), ...(lists[1] ?? [])]) unique.set(canonical(e), e);
-  return [...unique.values()].sort(
-    (x, y) => cmpText(String(x["on"]), String(y["on"])) || byCanonical(x, y),
-  );
+/**
+ * Moves are events: the union of both histories, oldest first, an identical move kept once. A history
+ * that is not a list was set aside on load: it stays while neither copy has a move.
+ */
+function mergeHistory(a: Rec, b: Rec): unknown {
+  const both = [a["placementHistory"], b["placementHistory"]];
+  const unique = new Map<string, unknown>();
+  for (const e of both.flatMap((h) => (Array.isArray(h) ? (h as unknown[]) : [])))
+    unique.set(canonical(e), e);
+  const damaged = pickDamaged(both.filter((h) => !Array.isArray(h)));
+  if (unique.size === 0 && damaged !== undefined) return damaged;
+  if (!both.some((h) => Array.isArray(h))) return undefined;
+  // An entry of the list can be damaged too: it has no day and sorts by its text.
+  const day = (e: unknown): string => String(isRec(e) ? e["on"] : undefined);
+  return [...unique.values()].sort((x, y) => cmpText(day(x), day(y)) || byCanonical(x, y));
 }
 
 const derivedOf = (r: Rec): Rec => Object.fromEntries(DERIVED_PLANT_KEYS.map((k) => [k, r[k]]));
@@ -322,7 +347,8 @@ function mergePlant(a: Rec | undefined, b: Rec | undefined, ctx: Ctx): Rec | und
   for (const k of DERIVED_PLANT_KEYS) if (src[k] !== undefined) out[k] = src[k];
 
   const checkpoint = pickCheckpoint(x, y);
-  if (checkpoint !== undefined) out["checkpoint"] = checkpoint;
+  const keptCheckpoint = checkpoint ?? pickDamaged([x["checkpoint"], y["checkpoint"]]);
+  if (keptCheckpoint !== undefined) out["checkpoint"] = keptCheckpoint;
   const history = mergeHistory(x, y);
   if (history !== undefined) out["placementHistory"] = history;
   const logs = mergeLogs(String(one["id"]), [x, y], checkpoint?.cutoff, ctx.tombstones);
@@ -339,7 +365,9 @@ function mergePlant(a: Rec | undefined, b: Rec | undefined, ctx: Ctx): Rec | und
     );
     if (revived) delete out["deleted"];
   }
+  const damagedStamps = pickDamaged([x["stamps"], y["stamps"]].filter((s) => !isRec(s)));
   if (Object.keys(base.stamps).length > 0) out["stamps"] = base.stamps;
+  else if (damagedStamps !== undefined) out["stamps"] = damagedStamps;
   return out;
 }
 

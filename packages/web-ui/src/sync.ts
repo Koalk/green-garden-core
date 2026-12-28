@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 /**
- * The small seam between the web UI and the optional server (D-27): which backend is chosen, the
- * revision bookkeeping around it, and the Settings block. The UI keeps rendering from its own copy of the
+ * The small seam between the web UI and the optional server (D-27): which backend is chosen, what
+ * the page says about it, and the Settings block; `server-link.ts` does the sending. The UI keeps rendering from its own copy of the
  * data and mirrors every change to the server when one is chosen; the browser copy stays as the cache.
  */
-import type { Backend, BackendFailure } from "@green-garden/client";
 import type { AppData } from "@green-garden/storage";
+import type { ServerLink } from "./server-link.ts";
 import { esc, t, tHtml } from "./text.ts";
 
 /** Shown as the address field's hint; a URL, not language. */
@@ -45,54 +45,32 @@ export function saveSyncConfig(kv: SyncKv, config: SyncConfig | undefined): void
   else kv.setItem(SYNC_KEY, JSON.stringify(config));
 }
 
-export type SyncStatus = "ok" | "conflict" | BackendFailure;
-
-/** The locale key of the message to show for a status; none when all is well. */
-export function syncMessageKey(status: SyncStatus): string | undefined {
-  return status === "ok" ? undefined : `sync.${status}`;
+/** What the header says about the server; empty when there is nothing to say. */
+export function syncStateHtml(link: ServerLink | undefined, saveFailed: boolean): string {
+  if (link === undefined) return "";
+  if (link.question !== undefined) return questionHtml(link);
+  if (link.problem === undefined) return "";
+  // "Kept in this browser" would be wrong while the save here has failed too.
+  const kept = link.waiting && !saveFailed ? ` ${esc(t("sync.waiting"))}` : "";
+  return `<section role="status" id="sync-waiting" class="notice"><p>${esc(t(`sync.${link.problem}`))}${kept}</p>
+    <p><button type="button" class="secondary" data-action="server-retry">${esc(t("sync.retry"))}</button></p></section>`;
 }
 
-export type Connected =
-  | { readonly kind: "uploaded" }
-  | { readonly kind: "remote"; readonly data: AppData }
-  | { readonly kind: "failed"; readonly status: BackendFailure };
-
-function failure(status: SyncStatus): BackendFailure {
-  return status === "ok" || status === "conflict" ? "invalid" : status;
-}
-
-/** Tracks the revision the server last confirmed, so each save names the state it was based on. */
-export class SyncSession {
-  revision = 0;
-  private readonly backend: Backend;
-  constructor(backend: Backend) {
-    this.backend = backend;
-  }
-
-  /** First contact: an empty server receives the local data; otherwise its data is offered to the caller. */
-  async connect(local: AppData): Promise<Connected> {
-    const r = await this.pull();
-    if (r.kind !== "remote" || this.revision !== 0) return r;
-    const saved = await this.push(local);
-    return saved === "ok" ? { kind: "uploaded" } : { kind: "failed", status: failure(saved) };
-  }
-
-  /** The server's data and revision (the way out of a conflict). */
-  async pull(): Promise<Connected> {
-    const r = await this.backend.load();
-    if (!r.ok) return { kind: "failed", status: r.reason };
-    this.revision = r.revision;
-    return { kind: "remote", data: r.data };
-  }
-
-  async push(data: AppData): Promise<SyncStatus> {
-    const r = await this.backend.save(data, this.revision);
-    if (r.ok) {
-      this.revision = r.revision;
-      return "ok";
-    }
-    return r.reason;
-  }
+/** Both sides changed. Stays until it is answered; nothing is replaced or sent before that. */
+function questionHtml(link: ServerLink): string {
+  const count = (d: AppData): { plants: number; rooms: number } => ({
+    plants: d.plants.filter((p) => p.deleted !== true).length,
+    rooms: d.rooms.filter((r) => r.deleted !== true).length,
+  });
+  const mine = link.mine();
+  const theirs = link.question?.theirs;
+  const line = (key: string, d: AppData | undefined): string =>
+    d === undefined ? "" : `<li>${esc(t(key, count(d)))}</li>`;
+  return `<section role="alert" id="sync-question" class="notice"><p>${esc(t("sync.question"))}</p>
+    <ul>${line("sync.questionMine", mine)}${line("sync.questionTheirs", theirs)}</ul>
+    <p>${esc(t("sync.questionKept"))}</p>
+    <p><button type="button" data-action="sync-keep-mine">${esc(t("sync.keepMine"))}</button>
+    <button type="button" data-action="sync-keep-theirs">${esc(t("sync.keepTheirs"))}</button></p></section>`;
 }
 
 /** The "Where your data lives" block of the Data tab. The token is never printed back. */

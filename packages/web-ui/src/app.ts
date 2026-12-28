@@ -21,6 +21,7 @@ import { type LogOutcome, type PlanResult, type SunPlace } from "@green-garden/e
 import {
   exportData,
   earlierWateringRange,
+  emptyData,
   homeLatitude,
   logWateredEarlier,
   spaceView,
@@ -116,15 +117,14 @@ import { esc, t, tHtml } from "./text.ts";
 import { getLocale, negotiateLocale, setLocale } from "@green-garden/i18n";
 import { createNotice } from "./notice.ts";
 import {
-  SyncSession,
+  SYNC_KEY,
   loadSyncConfig,
   saveSyncConfig,
   syncHtml,
-  syncMessageKey,
-  type Connected,
+  syncStateHtml,
   type SyncConfig,
-  type SyncStatus,
 } from "./sync.ts";
+import { AGREED_KEY, ServerLink, fingerprint, forgetAgreed } from "./server-link.ts";
 import { createPlantModal } from "./plant-modal.ts";
 import { planningHtml, savePlanning, saveSettings, settingsHtml } from "./settings-view.ts";
 import { legacyHash, tabFromHash, TABS, type Tab } from "./tabs.ts";
@@ -172,6 +172,7 @@ const browser = openBrowserStorage(() => window.localStorage);
 const file = new GardenFile(browser.kv, browser.blocked);
 const gate = file.gate;
 let data: AppData = file.load();
+if (file.incomplete && !gate.readOnly) forgetAgreed(browser.kv);
 {
   // Choices an earlier build kept in this browser move into the data once.
   const adopted = adoptLegacyCardState(data, readLegacyCardState());
@@ -247,30 +248,39 @@ const notice = createNotice(
 );
 
 // The optional server: when one is chosen, every change is also sent to it. The browser copy stays
-// as the cache, and a stale save is refused by the server rather than overwriting another device.
-let syncConfig = isStaticPreview() ? undefined : loadSyncConfig(browser.kv);
-let sync: SyncSession | undefined;
+// as the cache, and what the server does not have yet is sent as soon as it answers.
+let syncConfig: SyncConfig | undefined;
+let link: ServerLink | undefined;
+const backendFor = (config: SyncConfig): RemoteBackend =>
+  new RemoteBackend({ ...config, fetchFn: (url, init) => window.fetch(url, init) });
 function startSync(config: SyncConfig | undefined): void {
+  link?.stop();
   syncConfig = config;
-  sync =
+  link =
     config === undefined
       ? undefined
-      : new SyncSession(
-          new RemoteBackend({
-            url: config.url,
-            token: config.token,
-            fetchFn: (url, init) => window.fetch(url, init),
-          }),
-        );
+      : new ServerLink(backendFor(config), browser.kv, config.url, {
+          local: () => file.newest(data),
+          take: (garden, asked) => {
+            if (!asked && halfFilled()) return false;
+            adopt(garden, t("sync.loaded", { n: garden.plants.length }));
+            return true;
+          },
+          takeKeeping: (garden) => takeKeeping(garden, t("sync.keptTheirs")),
+          keepAside: (garden) => file.keepAside(garden, localIsoDate(new Date())),
+          changed: showSync,
+          uploaded: () => {
+            if (!halfFilled()) notice.show(t("sync.uploaded"));
+          },
+        });
 }
-startSync(syncConfig);
-
-function reportSync(status: SyncStatus): void {
-  // "Saved in this browser only" would be wrong while the save here has failed too.
-  if (file.failed && status === "unreachable") return;
-  const key = syncMessageKey(status);
-  if (key !== undefined) notice.show(t(key));
+/** What the header says about the server now. */
+let shownSync = "";
+/** Redraws when there is news about the server, but not over something typed and not saved yet. */
+function showSync(): void {
+  if (syncStateHtml(link, file.failed) !== shownSync && !halfFilled()) render();
 }
+startSync(isStaticPreview() ? undefined : loadSyncConfig(browser.kv));
 
 /** The plan from the data, with the rain the weather sources reported when weather is on. */
 function currentPlan(): ReturnType<typeof makePlan> {
@@ -337,14 +347,26 @@ function adopt(next: AppData, message: string): void {
   refreshWeather();
 }
 
-function reportConnected(r: Connected): void {
-  if (r.kind === "remote") adopt(r.data, t("sync.loaded", { n: r.data.plants.length }));
-  else if (r.kind === "failed") reportSync(r.status);
+/** Puts the server's garden in place and keeps this browser's. False, and nothing changed: no room. */
+function takeKeeping(next: AppData, message: string): boolean {
+  if (gate.readOnly) return false;
+  catchUp();
+  if ([fingerprint(next), fingerprint(emptyData())].includes(fingerprint(data))) {
+    adopt(next, message); // nothing here to keep
+    return true;
+  }
+  if (!file.importOver(data, next, localIsoDate(new Date()), true)) return false;
+  data = next;
+  notice.clear();
+  render();
+  notice.show(message);
+  refreshWeather();
+  return true;
 }
 
 /** Tells the server, when one is chosen, about the garden just put in place here. */
 function pushToServer(): void {
-  if (sync !== undefined && !gate.readOnly) void sync.push(data).then(reportSync);
+  if (!gate.readOnly) void link?.sync();
 }
 
 /**
@@ -386,6 +408,13 @@ function halfFilled(): boolean {
 // the other tab's copy waits for the next action.
 window.addEventListener("storage", (ev) => {
   if (ev.key === GARDEN_KEY && !halfFilled() && catchUp()) render(false);
+  if (ev.key === AGREED_KEY) void link?.otherTab();
+  if (ev.key === SYNC_KEY && !isStaticPreview()) {
+    // The other tab chose a server, or this browser only: that goes for the whole browser.
+    startSync(loadSyncConfig(browser.kv));
+    if (!halfFilled()) render(false);
+    pushToServer();
+  }
 });
 
 /** Overwriting the only copy there is needs a second yes. */
@@ -789,6 +818,7 @@ function render(savePins = true): void {
     if (!before) file.failed = false;
   }
   const plan = currentPlan();
+  shownSync = syncStateHtml(link, file.failed);
   app.innerHTML = `
     <header><h1>${esc(t("app.title"))}</h1>
       ${previewBannerHtml()}
@@ -802,6 +832,7 @@ function render(savePins = true): void {
       ).join(" ")}</div>
       ${loadBannerHtml(loadBannerState(gate.lastLoad, data, gate))}
       ${file.failed ? saveFailedHtml() : ""}
+      ${shownSync}
       ${notice.text() === "" ? "" : `<p role="status" class="notice">${esc(notice.text())}</p>`}
     </header>
     <div role="tabpanel" id="panel" aria-labelledby="tab-${tab}">${panel(plan)}</div>`;
@@ -1001,6 +1032,7 @@ function act(el: HTMLElement, caughtUp: boolean): void {
     case "load-overwrite":
       if (!gate.readOnly) break; // another tab already settled it
       if (!mayOverwrite()) break;
+      link?.forget();
       gate.overwrite();
       commit(data);
       break;
@@ -1022,7 +1054,9 @@ function act(el: HTMLElement, caughtUp: boolean): void {
       }
       data = r.data;
       render();
-      notice.show(t(undo ? "importCopy.undone" : "importCopy.redone"));
+      notice.show(
+        t(r.server ? "importCopy.serverBack" : undo ? "importCopy.undone" : "importCopy.redone"),
+      );
       pushToServer();
       break;
     }
@@ -1173,7 +1207,16 @@ function act(el: HTMLElement, caughtUp: boolean): void {
       download("green-garden.json", "application/json", exportData(data));
       break;
     case "server-pull":
-      if (sync !== undefined) void sync.pull().then(reportConnected);
+      void link?.load();
+      break;
+    case "server-retry":
+      pushToServer();
+      break;
+    case "sync-keep-mine":
+    case "sync-keep-theirs":
+      if (link?.choose(action === "sync-keep-mine" ? "mine" : "theirs") === false) {
+        notice.show(t("sync.chooseNoRoom"), { hold: true });
+      }
       break;
     case "weather-locate": {
       // The browser's location is read once, on this click; only the point rounded to about 1 km is kept.
@@ -1199,6 +1242,7 @@ function act(el: HTMLElement, caughtUp: boolean): void {
     }
     case "server-off":
       saveSyncConfig(browser.kv, undefined);
+      forgetAgreed(browser.kv);
       startSync(undefined);
       notice.clear();
       render();
@@ -1440,30 +1484,31 @@ const onSubmit = (ev: Event): void => {
     }
     case "server": {
       const config = { url: text(f, "url") ?? "", token: text(f, "token") ?? "" };
-      const session = new SyncSession(
-        new RemoteBackend({ ...config, fetchFn: (url, init) => window.fetch(url, init) }),
-      );
-      void session.connect(data).then((r) => {
-        if (r.kind === "failed") {
-          reportSync(r.status);
-          return;
-        }
-        const n = r.kind === "remote" ? r.data.plants.length : 0;
-        if (r.kind === "remote" && !window.confirm(t("sync.replaceConfirm", { n }))) return;
-        try {
-          saveSyncConfig(browser.kv, config);
-        } catch {
-          // no room to remember the server: it is used until this page closes
-        }
-        startSync(config);
-        if (sync !== undefined) sync.revision = session.revision;
-        if (r.kind === "remote") adopt(r.data, t("sync.loaded", { n }));
-        else {
-          notice.clear();
+      void backendFor(config)
+        .load()
+        .then((r) => {
+          if (!r.ok) {
+            notice.show(t(`sync.${r.reason}`));
+            return;
+          }
+          const n = r.data.plants.length;
+          // An empty server gets this browser's garden; the link does that by itself.
+          if (r.revision > 0) {
+            if (!window.confirm(t("sync.replaceConfirm", { n }))) return;
+            if (!takeKeeping(r.data, t("sync.loaded", { n }))) {
+              notice.show(t("sync.chooseNoRoom"), { hold: true });
+              return;
+            }
+          }
+          try {
+            saveSyncConfig(browser.kv, config);
+          } catch {
+            // no room to remember the server: it is used until this page closes
+          }
+          startSync(config);
           render();
-          notice.show(t("sync.uploaded"));
-        }
-      });
+          pushToServer();
+        });
       break;
     }
     case "import": {
@@ -1538,7 +1583,13 @@ const bulkModal = createBulkModal({
 });
 
 render();
-if (sync !== undefined && !gate.readOnly) void sync.connect(data).then(reportConnected);
+pushToServer();
+const retrySync = (): void => {
+  showSync(); // held back while a form was half filled
+  if (!gate.readOnly) void link?.retry();
+};
+window.setInterval(retrySync, 30_000);
+window.addEventListener("online", retrySync);
 refreshWeather();
 // The server keeps each answer for an hour; asking twice an hour only reads its cache.
 window.setInterval(refreshWeather, 30 * 60_000);

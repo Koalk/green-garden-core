@@ -28,6 +28,8 @@ jobs:
       - run: pnpm check
       - name: Storage check in Chrome
         run: node scripts/storage-check.mjs
+      - name: Server mode check in Chrome
+        run: node --disable-warning=ExperimentalWarning scripts/server-mode-check.mjs
       - name: Commit messages
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then

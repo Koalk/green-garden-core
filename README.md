@@ -25,6 +25,7 @@ mise run dev        # web UI on http://localhost:5173 and the home network
 mise run check      # all CI gates
 mise run layout-check # headless Chrome layout check of the web UI (needs Chrome or Edge; CHROME to point at one)
 mise run storage-check # headless Chrome check that no edit is lost in silence (two tabs, full storage, import undo)
+mise run server-mode-check # the same with the garden on the server (server away, changes on both sides)
 mise run preview-build # static preview of the web UI in dist/static (see below)
 mise tasks          # list every task
 ```
@@ -61,7 +62,13 @@ mise run server
 Open the web UI, go to the Data tab, "Where your data lives", and enter the server address
 (`http://<this machine's address>:8080`) and the token. If the server is empty your data is uploaded; if
 it already has data you are asked before this browser's copy is replaced. Two devices cannot silently
-overwrite each other: a save based on an old copy is refused (HTTP 409) and the UI says so.
+overwrite each other: a save based on an old copy is refused (HTTP 409).
+
+While the server is away you can go on: changes stay in the browser, also across a reload, and are sent
+when the server answers again (the page tries every 30 seconds, and at once with "Try again now"). If the
+server's garden changed meanwhile too, the page asks which one to keep and replaces nothing before you
+choose. A copy of the other one stays in that browser; the Import and export tab brings it back, one of the last three
+kept there together with those of imports.
 
 - **Data:** one JSON file per space under `./data` (`GREEN_GARDEN_SERVER_DATA_DIR` to change), written
   atomically. The format is the same export/import JSON as the web UI.

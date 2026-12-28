@@ -122,6 +122,7 @@ caller reports it.
 | `green-garden` | The garden, in the export format. |
 | `green-garden.backup-<timestamp>` | A stored text that could not be read or came from a newer version, byte for byte. |
 | `green-garden.before-import` | The gardens from before the last three imports: `{ undo, redo }`, two lists of `{ on, text }` with the nearest garden last. `text` is a garden in the export format, `on` the day of its import. `redo` has the gardens put aside by undoing. A single `{ on, before, text }` from an earlier version is read as one entry of `undo` (`before` is `import`) or `redo` (`undo`). |
+| `green-garden.seen` | Not garden data: how two tabs that save at the same moment notice it. `{ text, after, parts }`: a short mark of the stored garden's text, the marks of the earlier texts it was made from, newest last, and those of the saves that were put back on top of another tab's garden. Without it every save counts as made on top of the one before. |
 
 - **Nothing is saved over a damaged or newer garden** until the person chooses to overwrite it. "Leave it"
   keeps saving off, and the page says so for as long as that lasts.

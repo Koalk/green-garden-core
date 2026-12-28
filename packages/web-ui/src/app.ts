@@ -124,7 +124,9 @@ import {
   syncStateHtml,
   type SyncConfig,
 } from "./sync.ts";
-import { AGREED_KEY, ServerLink, fingerprint, forgetAgreed } from "./server-link.ts";
+import { fingerprint } from "./fingerprint.ts";
+import { SEEN_KEY } from "./seen.ts";
+import { AGREED_KEY, ServerLink, forgetAgreed } from "./server-link.ts";
 import { createPlantModal } from "./plant-modal.ts";
 import { planningHtml, savePlanning, saveSettings, settingsHtml } from "./settings-view.ts";
 import { legacyHash, tabFromHash, TABS, type Tab } from "./tabs.ts";
@@ -407,8 +409,17 @@ function halfFilled(): boolean {
 // Fires in the other tabs of this browser. `data` stays what the page shows: with a form half filled,
 // the other tab's copy waits for the next action.
 window.addEventListener("storage", (ev) => {
-  if (ev.key === GARDEN_KEY && !halfFilled() && catchUp()) render(false);
-  if (ev.key === AGREED_KEY) void link?.otherTab();
+  if (ev.key === SEEN_KEY) file.learn(ev.newValue);
+  if (ev.key === GARDEN_KEY) {
+    // Also under a half-filled form: closing this tab must not lose the edit.
+    const mended = file.mend();
+    if (!halfFilled() && catchUp()) render(false);
+    if (mended) pushToServer();
+  }
+  if (ev.key === AGREED_KEY) {
+    link?.learn(ev.newValue);
+    void link?.otherTab();
+  }
   if (ev.key === SYNC_KEY && !isStaticPreview()) {
     // The other tab chose a server, or this browser only: that goes for the whole browser.
     startSync(loadSyncConfig(browser.kv));

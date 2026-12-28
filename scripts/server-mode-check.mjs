@@ -7,6 +7,7 @@
 //     and also without a reload;
 //   - edits back to back all arrive, with no save refused;
 //   - an edit in a second tab arrives, with no message about another device;
+//   - edits in two tabs at the same moment all arrive, while the garden is read over and over;
 //   - with changes on both sides nothing is replaced before the person chooses, whichever garden they
 //     choose is on both sides afterwards, and the other one can be brought back;
 //   - "Load the server's data" asks too while there are unsent changes;
@@ -69,15 +70,16 @@ async function serverUp() {
     token: TOKEN,
     now: () => new Date(),
   });
-  // One request at a time: on Windows a save fails while this check happens to read the same file.
-  let last = Promise.resolve();
   const answer = async (req) => {
     await sleep(delay);
-    const r = await app.handle(req);
+    const r = await app.handle(req).catch((e) => {
+      if (req.method === "PUT") saves.push(e.code);
+      throw e;
+    });
     if (req.method === "PUT") saves.push(r.status);
     return r;
   };
-  http = createHttpServer({ ...app, handle: (req) => (last = last.then(() => answer(req))) });
+  http = createHttpServer({ ...app, handle: answer });
   port = await listen(http, port);
 }
 async function serverDown() {
@@ -233,6 +235,42 @@ async function secondTab() {
     const text = await p.evalIn("document.querySelector('header').innerText");
     check(!/another device/i.test(text), "second tab: a message about another device");
     check(!(await p.evalIn(`document.querySelector("${QUESTION}") !== null`)), "second tab: asks");
+  }
+}
+
+/** Both tabs save at once, and the server has to save while the same garden is being read. */
+async function sameMoment() {
+  await fresh();
+  await open(b);
+  const want = [];
+  const answers = new Set();
+  let reading = true;
+  const reader = (async () => {
+    while (reading) await onServer();
+  })();
+  for (let n = 1; n <= 9; n++) {
+    const at = Date.now() + 15;
+    const add = (p, name) =>
+      p.evalIn(`(() => {
+        document.querySelector("input[name=roomName]").value = ${js(name)};
+        while (Date.now() < ${at});
+        document.querySelector("form[data-form=room] button").click();
+      })()`);
+    await Promise.all([add(a, `A${n}`), add(b, `B${n}`)]);
+    want.push(`A${n}`, `B${n}`);
+    await sleep(100);
+  }
+  reading = false;
+  await reader;
+  await arrives([...want].sort(), "two tabs at the same moment: on the server");
+  same(await inBrowser(a), [...want].sort(), "two tabs at the same moment: in the browser");
+  for (const status of saves) answers.add(status);
+  answers.delete(200);
+  answers.delete(409); // the two tabs met at the server, which the page settles by itself
+  check(answers.size === 0, `two tabs at the same moment: saves answered ${js([...answers])}`);
+  for (const p of [a, b]) {
+    check(!(await p.evalIn(`document.querySelector("${QUESTION}") !== null`)), "same moment: asks");
+    check(await gone(p, "#sync-waiting"), "same moment: says that the server is away");
   }
 }
 
@@ -414,6 +452,7 @@ try {
     serverAway,
     backToBack,
     secondTab,
+    sameMoment,
     chooseHere,
     chooseServer,
     loadButton,

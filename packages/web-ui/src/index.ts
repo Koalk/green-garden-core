@@ -21,4 +21,6 @@ export * from "./garden-file.ts";
 export * from "./rebase.ts";
 export * from "./sync.ts";
 export * from "./server-link.ts";
+export * from "./fingerprint.ts";
+export { SEEN_KEY } from "./seen.ts";
 export * from "./static-mode.ts";

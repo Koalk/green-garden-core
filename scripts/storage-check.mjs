@@ -3,6 +3,8 @@
 // DevTools protocol. Needs Chrome, so it is not part of `pnpm check`; CI runs it as its own step and
 // `mise run storage-check` runs it here. Against the static build it checks:
 //   - two tabs that each add a room keep both, and both tabs show them;
+//   - two tabs that add a room at the same moment, over and over, keep every room, also when one of
+//     them has a form half filled;
 //   - a form filled in before the other tab saved adds to that save instead of replacing it;
 //   - with full storage a message stays, the stored garden is unchanged, and Retry saves later;
 //   - blocked storage, and a damaged garden too large to copy, show a message and not "Loading...";
@@ -119,6 +121,15 @@ const gardenText = (n) =>
     settings: { hemisphere: "north", horizonDays: 28, prefs: { preLeaveWatering: true } },
   });
 
+/** The rooms a tab finds in storage, once they are these: a save of the other tab gets there a moment later. */
+async function roomsOnce(p, want) {
+  await p.until(
+    `JSON.stringify(JSON.parse(localStorage.getItem(${js(KEY)})).rooms.map((r) => r.name).sort()) === ${js(js(want))}`,
+    2000,
+  );
+  return (await garden(p)).rooms;
+}
+
 async function twoTabs() {
   await seed(a, {});
   await open(a);
@@ -126,7 +137,8 @@ async function twoTabs() {
   await addRoom(a, "Alpha");
   await sleep(200);
   await addRoom(b, "Beta");
-  check(js(names((await garden(a)).rooms)) === js(["Alpha", "Beta"]), "two tabs: a room is lost");
+  const both = ["Alpha", "Beta"];
+  check(js(names(await roomsOnce(a, both))) === js(both), "two tabs: a room is lost");
   check((await shows(b, "Alpha")) && (await shows(b, "Beta")), "two tabs: tab 2 misses a room");
   await goTo(a, "today");
   await goTo(a, "plants");
@@ -139,12 +151,65 @@ async function twoTabs() {
   const typed = await b.evalIn(`document.querySelector("input[name=roomName]").value`);
   check(typed === "Delta", "two tabs: the other tab's save wiped a half-filled form");
   await click(b, "form[data-form=room] button");
-  const rooms = (await garden(a)).rooms;
+  const all = ["Alpha", "Beta", "Delta", "Gamma"];
+  const rooms = await roomsOnce(a, all);
   check(
-    js(names(rooms)) === js(["Alpha", "Beta", "Delta", "Gamma"]),
+    js(names(rooms)) === js(all),
     `two tabs: rooms after a half-filled form are ${js(names(rooms))}`,
   );
   check(new Set(rooms.map((r) => r.id)).size === 4, "two tabs: two rooms share an ID");
+}
+
+/**
+ * Chrome shows a tab the other's saves a moment late, so saves at the same moment do not see each
+ * other. Waiting in the page and not with a timer: Chrome slows the timers of a tab in the background.
+ */
+async function sameMoment() {
+  const ROUNDS = 40;
+  await seed(a, {});
+  await open(a);
+  await open(b);
+  const want = [];
+  let overlaps = 0;
+  const round = async (n) => {
+    const at = Date.now() + 15;
+    const add = (p, name) =>
+      p.evalIn(`(() => {
+        document.querySelector("input[name=roomName]").value = ${js(name)};
+        while (Date.now() < ${at});
+        const from = performance.timeOrigin + performance.now();
+        document.querySelector("form[data-form=room] button").click();
+        return [from, performance.timeOrigin + performance.now()];
+      })()`);
+    const [x, y] = await Promise.all([add(a, `A${n}`), add(b, `B${n}`)]);
+    want.push(`A${n}`, `B${n}`);
+    if (x[0] < y[1] && y[0] < x[1]) overlaps++;
+  };
+  const kept = async (what) => {
+    const all = [...want].sort();
+    const rooms = js(names(await roomsOnce(a, all)));
+    check(rooms === js(all), `${what}: stored are ${rooms}`);
+  };
+  for (let n = 10; n < 10 + ROUNDS; n++) {
+    await round(n);
+    await sleep(40);
+  }
+  await kept("same moment");
+  check(overlaps > ROUNDS / 2, `same moment: only ${overlaps} of ${ROUNDS} rounds overlapped`);
+  for (const p of [a, b]) {
+    const missing = await p.evalIn(
+      `${js(want)}.filter((n) => !document.body.innerText.includes(n))`,
+    );
+    check(missing.length === 0, `same moment: a tab does not show ${js(missing)}`);
+  }
+  // Both are typing the next room when the saves meet: the pages wait, the storage must not.
+  await a.evalIn(`document.addEventListener("submit", () => setTimeout(() => {
+    document.querySelector("input[name=roomName]").value = "Half typed"; }), true)`);
+  for (let n = 60; n < 70; n++) {
+    await round(n);
+    await sleep(40);
+    await kept(`same moment, form half filled, round ${n}`);
+  }
 }
 
 async function fullStorage() {
@@ -424,6 +489,7 @@ async function goneInOtherTab() {
 try {
   for (const part of [
     twoTabs,
+    sameMoment,
     fullStorage,
     startUp,
     importUndo,

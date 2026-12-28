@@ -16,8 +16,8 @@
  * so it can be tested.
  */
 import type { Backend, BackendFailure } from "@green-garden/client";
-import { emptyData, exportData, type AppData, type KeyValue } from "@green-garden/storage";
-import { asRead } from "./garden-file.ts";
+import { emptyData, type AppData, type KeyValue } from "@green-garden/storage";
+import { fingerprint } from "./fingerprint.ts";
 
 export const AGREED_KEY = "green-garden-server-agreed";
 /** Sends that may have arrived although no answer came; more than this many are not remembered. */
@@ -58,32 +58,6 @@ export function forgetAgreed(kv: KeyValue): void {
   } catch {
     // storage was taken away
   }
-}
-
-/** 64 bits from two rolling sums. `crypto.subtle` is missing on a plain http page, which this often is. */
-function digest(text: string): string {
-  let a = 0xdeadbeef;
-  let b = 0x41c6ce57;
-  for (let i = 0; i < text.length; i++) {
-    const c = text.charCodeAt(i);
-    a = Math.imul(a ^ c, 2654435761);
-    b = Math.imul(b ^ c, 1597334677);
-  }
-  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
-  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
-  const hex = (n: number): string => (n >>> 0).toString(16).padStart(8, "0");
-  return `${String(text.length)}-${hex(a)}${hex(b)}`;
-}
-
-/**
- * The same for two gardens a person would call the same. Left out are the pinned waterings, which the
- * page works out again at every start, and whose device this is.
- */
-export function fingerprint(garden: AppData): string {
-  const doc = JSON.parse(exportData(asRead(exportData(garden)))) as Record<string, unknown>;
-  delete doc["pins"];
-  delete doc["sync"];
-  return digest(JSON.stringify(doc));
 }
 
 /** The garden to send. `stored`: it is what the browser's storage has, not only the page. */
@@ -132,6 +106,11 @@ export class ServerLink {
   private agreed: Agreed | undefined;
   /** The stored record as last read or written here: when it differs, another tab wrote it. */
   private seen: string | null | undefined;
+  /**
+   * Gardens of this browser that other tabs' records spoke of, oldest first. Two tabs that write at the
+   * same moment replace each other's record, so the stored one may not have them all.
+   */
+  private heard: readonly string[] = [];
   /** This page has compared its garden with the server's. */
   private met = false;
   private again = false;
@@ -167,6 +146,19 @@ export class ServerLink {
     if (this.problem !== undefined || !this.met) await this.sync();
   }
 
+  /** What another tab just wrote as the record (null: removed it), which may be replaced already. */
+  learn(record: string | null): void {
+    const theirs = parseAgreed(record, this.url);
+    if (theirs === undefined) this.heard = [];
+    else this.hear(theirs);
+  }
+
+  /** What was sent before the agreed garden is settled, as in `agree`. */
+  private hear({ garden, sent }: Agreed): void {
+    const later = this.heard.slice(this.heard.lastIndexOf(garden) + 1);
+    this.heard = [...new Set([...later, garden, ...sent])].slice(-SENT_KEPT);
+  }
+
   /** Another tab wrote the record: it may have answered the question. */
   async otherTab(): Promise<void> {
     if (this.question === undefined || !this.wroteElsewhere()) return;
@@ -184,6 +176,7 @@ export class ServerLink {
   forget(): void {
     forgetAgreed(this.kv);
     this.agreed = undefined;
+    this.heard = [];
     this.seen = this.stored();
     this.askAgain();
   }
@@ -260,7 +253,9 @@ export class ServerLink {
     const sent = this.read()?.sent ?? [];
     // What was sent before this one is settled; what another tab sent after it is not.
     const rest = sent.slice(sent.lastIndexOf(garden) + 1);
-    this.write({ url: this.url, revision, garden, sent: rest }, this.page.local()?.stored === true);
+    const next = { url: this.url, revision, garden, sent: rest };
+    this.write(next, this.page.local()?.stored === true);
+    this.heard = this.heard.slice(this.heard.lastIndexOf(garden) + 1);
   }
 
   private async run(): Promise<void> {
@@ -335,7 +330,8 @@ export class ServerLink {
       return false;
     }
     const nothingThere = r.revision === 0;
-    const ours = agreed !== undefined && [agreed.garden, ...agreed.sent].includes(theirs);
+    const ours =
+      agreed !== undefined && [agreed.garden, ...agreed.sent, ...this.heard].includes(theirs);
     if (nothingThere || (ours && !asked)) {
       this.uploading = nothingThere;
       this.agree(r.revision, theirs);

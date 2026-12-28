@@ -203,6 +203,43 @@ describe("changes and the server", () => {
     assert.deepEqual([page.link.question, second.link.question], [undefined, undefined]);
   });
 
+  /**
+   * Two tabs save at the same moment: the garden of the other one ("A,B") reached the server, but its
+   * record of that was replaced by this tab's, and was only heard of. This tab put both edits together.
+   */
+  async function crossed(heard: (record: string) => (string | null)[]): Promise<{
+    server: Server;
+    page: Page;
+  }> {
+    const { kv, server, page } = await start("A");
+    const record = JSON.parse(kv.getItem(AGREED_KEY) ?? "") as { sent: string[] };
+    server.put(rooms("A", "B"));
+    page.data = page.file.save(rooms("A", "B", "C"));
+    const theirs = JSON.stringify({ ...record, sent: [fingerprint(rooms("A", "B"))] });
+    for (const x of heard(theirs)) page.link.learn(x);
+    await page.link.sync();
+    return { server, page };
+  }
+
+  it("a save of another tab whose record was replaced at once is not another device's", async () => {
+    const { server, page } = await crossed((record) => [record]);
+    assert.equal(page.link.question, undefined);
+    assert.equal(server.garden(), "A,B,C");
+    // Settled: the same garden coming back later is somebody's change, and is asked about.
+    server.put(rooms("A", "B"));
+    await page.edit("D");
+    assert.notEqual(page.link.question, undefined);
+    assert.equal(server.garden(), "A,B");
+  });
+
+  it("without having heard of it, or once the record was removed, it asks", async () => {
+    for (const heard of [() => [], (record: string) => [record, null]]) {
+      const { server, page } = await crossed(heard);
+      assert.notEqual(page.link.question, undefined);
+      assert.equal(server.garden(), "A,B");
+    }
+  });
+
   it("without changes here the server's newer garden comes in, but not over a half-filled form", async () => {
     const { kv, server } = await start("A");
     server.put(rooms("A", "Z"));

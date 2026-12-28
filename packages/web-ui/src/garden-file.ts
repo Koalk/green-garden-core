@@ -3,7 +3,8 @@
 /**
  * The page's hold on the stored garden. Every tab keeps its own copy in memory, so before a save (and
  * before an action) it looks whether another tab has saved, and puts its own change on top of that
- * newer copy. A save that fails is remembered until one works. The gardens the last imports replaced
+ * newer copy. Two tabs that save at the same moment cannot see each other, and the later write replaces
+ * the earlier one: `mend` finds that out afterwards and stores the lost edit again. A save that fails is remembered until one works. The gardens the last imports replaced
  * are kept, so those imports can be undone; so is the garden that was not chosen when this browser and
  * the server had different ones. Kept out of `app.ts` (which needs a page) so it can be tested.
  */
@@ -16,8 +17,10 @@ import {
   type KeyValue,
   VERSION,
 } from "@green-garden/storage";
+import { asRead, fingerprint } from "./fingerprint.ts";
 import { LoadGate } from "./load-banner.ts";
 import { rebase } from "./rebase.ts";
+import { Seen } from "./seen.ts";
 import { esc, t } from "./text.ts";
 
 export const GARDEN_KEY = "green-garden";
@@ -106,9 +109,6 @@ function parseCopies(stored: string | null): ImportCopies {
   return { undo: list(undo), redo: list(redo) };
 }
 
-/** The data as a reload would read it, so two copies differ only where someone changed something. */
-export const asRead = (text: string): AppData => importData(text, { keepInvalid: true }).data;
-
 export class GardenFile {
   readonly gate: LoadGate;
   /** The last save did not work: the page holds changes the storage does not. */
@@ -117,8 +117,8 @@ export class GardenFile {
   incomplete = false;
   private readonly kv: KeyValue;
   private readonly store: BrowserStore;
-  /** The last readable text this tab loaded or saved: what its own changes are measured against. */
-  private base: string | undefined;
+  /** The readable texts this tab loaded or saved: its own changes are measured against the last one. */
+  private readonly seen: Seen;
   /** The page shows a garden that was to replace the stored one and could not be saved. */
   private apart = false;
 
@@ -126,6 +126,7 @@ export class GardenFile {
     this.kv = kv;
     this.store = new BrowserStore(kv, GARDEN_KEY);
     this.gate = new LoadGate(this.store, blocked);
+    this.seen = new Seen(kv);
   }
 
   load(): AppData {
@@ -134,29 +135,65 @@ export class GardenFile {
     this.incomplete =
       !hasLists(this.store.storedText()) ||
       this.gate.lastLoad?.issues.some((i) => i.code === "import.roomNoId") === true;
-    this.noteBase();
+    this.noteBase(false);
     return data;
   }
 
-  private noteBase(): void {
-    if (this.gate.lastLoad?.unreadable !== true) this.base = this.store.storedText();
+  private noteBase(own: boolean): void {
+    if (this.gate.lastLoad?.unreadable === true) return;
+    // Two tabs that start with nothing stored share the empty garden.
+    this.seen.add(this.store.storedText() ?? exportData(emptyData()), own);
+  }
+
+  /** Another tab wrote the record of what it had seen, see `Seen`. */
+  learn(record: string | null): void {
+    this.seen.learn(record);
+  }
+
+  /**
+   * When another tab replaced this tab's last save without having seen it, stores that save again on top
+   * of the other's. True when it did. The page's own data stays behind until `catchUp`. With no room for
+   * it `failed` is set, and `catchUp` puts the edit on the page.
+   */
+  mend(): boolean {
+    if (this.gate.readOnly || !this.store.changedElsewhere()) return false;
+    const text = this.kv.getItem(GARDEN_KEY);
+    const theirs = text === null ? undefined : readWhole(text);
+    if (text === null || theirs === undefined) return false;
+    const merged = this.withMissing(text, theirs);
+    // It may have been stored again already, or the other tab made the same change.
+    if (fingerprint(merged) === fingerprint(theirs)) return false;
+    try {
+      const next = exportData(merged);
+      this.seen.saveOnto(text, next, () => {
+        this.kv.setItem(GARDEN_KEY, next);
+      });
+      return true;
+    } catch {
+      this.failed = true;
+      return false;
+    }
+  }
+
+  /** `theirs`, which is what `text` says, with the saves of this tab that are missing in it. */
+  private withMissing(text: string, theirs: AppData): AppData {
+    return (this.seen.missingIn(text) ?? []).reduce(
+      (d, [before, after]) => onTop(asRead(before), asRead(after), d),
+      theirs,
+    );
   }
 
   /** `mine` on top of what another tab saved since; `mine` itself when none did. */
   catchUp(mine: AppData): AppData {
+    this.mend();
     if (!this.store.changedElsewhere()) return mine;
     const theirs = this.gate.load();
     // Nothing to build on: this tab keeps its garden, and the gate now holds back saving.
     if (this.gate.lastLoad?.unreadable === true) return mine;
-    const base = asRead(this.base ?? exportData(emptyData()));
-    this.noteBase();
-    const merged = rebase(
-      withoutSync(base),
-      withoutSync(asRead(exportData(mine))),
-      withoutSync(theirs),
-    );
-    // Whose device this is belongs to the browser, not to a tab.
-    return theirs.sync === undefined ? merged : { ...merged, sync: theirs.sync };
+    const base = this.seen.last() ?? exportData(emptyData());
+    const newest = this.withMissing(this.store.storedText() ?? "", theirs);
+    this.noteBase(false);
+    return onTop(asRead(base), asRead(exportData(mine)), newest);
   }
 
   /** Saves on top of whatever is stored now and returns what the page should show; see `failed`. */
@@ -191,20 +228,19 @@ export class GardenFile {
       text = null;
     }
     if (text === null) return { data: mine, stored: false };
-    const r = importData(text, { keepInvalid: true });
-    const whole =
-      (r.version ?? 0) <= VERSION &&
-      !r.issues.some((i) => i.code === "import.notJson" || i.code === "import.notExport");
-    return whole ? { data: r.data, stored: true } : undefined;
+    const data = readWhole(text);
+    return data === undefined ? undefined : { data, stored: true };
   }
 
   private write(next: AppData): boolean {
     try {
-      this.gate.save(next);
+      this.seen.save(exportData(next), () => {
+        this.gate.save(next);
+      });
     } catch {
       return false;
     }
-    this.base = this.store.storedText();
+    this.noteBase(true);
     this.apart = false;
     return true;
   }
@@ -324,6 +360,22 @@ function hasLists(text: string | undefined): boolean {
   } catch {
     return false;
   }
+}
+
+/** The garden in a stored text, or undefined when this page cannot read it and pass it on whole. */
+function readWhole(text: string): AppData | undefined {
+  const r = importData(text, { keepInvalid: true });
+  const whole =
+    (r.version ?? 0) <= VERSION &&
+    !r.issues.some((i) => i.code === "import.notJson" || i.code === "import.notExport");
+  return whole ? r.data : undefined;
+}
+
+/** What `mine` changed since `base`, on top of `theirs`. */
+function onTop(base: AppData, mine: AppData, theirs: AppData): AppData {
+  const merged = rebase(withoutSync(base), withoutSync(mine), withoutSync(theirs));
+  // Whose device this is belongs to the browser, not to a tab.
+  return theirs.sync === undefined ? merged : { ...merged, sync: theirs.sync };
 }
 
 function withoutSync(d: AppData): AppData {

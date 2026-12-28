@@ -3,12 +3,13 @@
 /**
  * One JSON file per space under the data directory. The file holds the revision counter, the
  * calendar feed token and the AppData in the X5 export format. Writes go to a temp file first and are
- * renamed into place, so a crash never leaves half a file; writes are serialised so the revision
- * check and the write cannot interleave.
+ * renamed into place, so a crash never leaves half a file; reads and writes are serialised so
+ * the revision check and the write cannot interleave, and no read is in the way of a rename.
  */
 import { randomBytes } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { FORMAT, brokenList } from "@green-garden/storage";
 import { parseReminderState, type ReminderState } from "./reminders.ts";
 
@@ -47,6 +48,27 @@ function isMissing(e: unknown): boolean {
   return isObj(e) && e["code"] === "ENOENT";
 }
 
+/** Milliseconds between the tries of `replaceFile`: about a second in all. */
+const PAUSES = [5, 10, 20, 40, 80, 160, 300, 400];
+const IN_USE = new Set<unknown>(["EPERM", "EACCES", "EBUSY"]);
+
+/**
+ * Renames `tmp` over `file`. Windows refuses that while another program has `file` open, such as a
+ * backup or a virus scanner. Those are done in a moment, so it is tried again for a short while.
+ */
+async function replaceFile(tmp: string, file: string): Promise<void> {
+  for (const pause of PAUSES) {
+    try {
+      await rename(tmp, file);
+      return;
+    } catch (e) {
+      if (!isObj(e) || !IN_USE.has(e["code"])) throw e;
+    }
+    await sleep(pause);
+  }
+  await rename(tmp, file);
+}
+
 export class SpaceFiles {
   private readonly dir: string;
   private queue: Promise<unknown> = Promise.resolve();
@@ -58,8 +80,22 @@ export class SpaceFiles {
     return join(this.dir, `${name}.json`);
   }
 
-  /** The space, or undefined when it has no file yet; throws `UnreadableSpaceError` for anything else. */
-  async read(name: string): Promise<SpaceFile | undefined> {
+  /** Runs `job` when every earlier one has ended, well or not. */
+  private inTurn<T>(job: () => Promise<T>): Promise<T> {
+    const next = this.queue.then(job);
+    this.queue = next.catch(() => undefined);
+    return next;
+  }
+
+  /**
+   * The space, or undefined when it has no file yet; throws `UnreadableSpaceError` for anything else.
+   * Reads wait their turn too: on Windows a read under way makes the rename of a save fail.
+   */
+  read(name: string): Promise<SpaceFile | undefined> {
+    return this.inTurn(() => this.readNow(name));
+  }
+
+  private async readNow(name: string): Promise<SpaceFile | undefined> {
     let text: string;
     try {
       text = await readFile(this.path(name), "utf8");
@@ -108,7 +144,7 @@ export class SpaceFiles {
     const tmp = join(this.dir, `.${file}.${randomBytes(6).toString("hex")}.tmp`);
     try {
       await writeFile(tmp, JSON.stringify(value, null, 2), "utf8");
-      await rename(tmp, join(this.dir, file));
+      await replaceFile(tmp, join(this.dir, file));
     } catch (e) {
       // A write that is tried again every minute must not leave a file each time.
       await rm(tmp, { force: true }).catch(() => undefined);
@@ -144,21 +180,18 @@ export class SpaceFiles {
     await this.writeAtomic(`${name}.reminders.json`, state);
   }
 
-  /** Runs `fn` after every earlier `update`; whatever it returns is written (undefined writes nothing). */
+  /** Runs `fn` after every earlier `read` and `update`; whatever it returns is written (undefined writes nothing). */
   update<T>(
     name: string,
     fn: (current: SpaceFile | undefined) => { file?: SpaceFile; result: T },
   ): Promise<T> {
-    const run = async (): Promise<T> => {
-      const out = fn(await this.read(name));
+    return this.inTurn(async () => {
+      const out = fn(await this.readNow(name));
       if (out.file !== undefined) {
         await this.writeAtomic(`${name}.json`, out.file);
       }
       return out.result;
-    };
-    const next = this.queue.then(run, run);
-    this.queue = next.catch(() => undefined);
-    return next;
+    });
   }
 }
 

@@ -272,28 +272,46 @@ function pickCheckpoint(a: Rec, b: Rec): Checkpoint | undefined {
   return byCanonical(ca, cb) >= 0 ? ca : cb;
 }
 
+/**
+ * The union of both logs, sorted. An unreadable plant may hold anything in its list: an entry that is not
+ * an object or has no usable date is kept, whatever the cutoff.
+ */
 function mergeLogs(
   plantId: string,
   sides: readonly Rec[],
   cutoff: string | undefined,
   tombstones: StampMap,
-): Rec[] {
-  const byKey = new Map<string, Rec>();
+): unknown[] {
+  const byKey = new Map<string, unknown>();
+  const idOf = (e: unknown): string | undefined =>
+    isRec(e) && typeof e["id"] === "string" ? e["id"] : undefined;
   for (const side of sides) {
-    const list = Array.isArray(side["logs"]) ? (side["logs"] as Rec[]) : [];
-    list.forEach((entry, i) => {
-      const key =
-        typeof entry["id"] === "string"
-          ? entry["id"]
-          : `x${derivedId(plantId, canonical(entry), i)}`;
+    const list = Array.isArray(side["logs"]) ? (side["logs"] as unknown[]) : [];
+    // Without an ID, the first of two equal entries is the first of the other copy's, wherever it stands.
+    const equal = new Map<string, number>();
+    for (const entry of list) {
+      let key = idOf(entry);
+      if (key === undefined) {
+        const same = canonical(entry);
+        const n = equal.get(same) ?? 0;
+        equal.set(same, n + 1);
+        key = `x${derivedId(plantId, same, n)}`;
+      }
       const have = byKey.get(key);
       if (have === undefined || byCanonical(entry, have) > 0) byKey.set(key, entry);
-    });
+    }
   }
-  const text = (e: Rec, k: string): string => str(e[k]);
+  const text = (e: unknown, k: string): string => (isRec(e) ? str(e[k]) : "");
+  const dropped = (e: unknown): boolean => {
+    const date = text(e, "date");
+    return cutoff !== undefined && parseDate(date) !== undefined && date < cutoff;
+  };
   return [...byKey.values()]
-    .filter((e) => typeof e["id"] !== "string" || !(e["id"] in tombstones))
-    .filter((e) => cutoff === undefined || text(e, "date") >= cutoff)
+    .filter((e) => {
+      const id = idOf(e);
+      return id === undefined || !(id in tombstones);
+    })
+    .filter((e) => !dropped(e))
     .sort(
       (x, y) =>
         cmpText(text(x, "date"), text(y, "date")) ||
@@ -361,7 +379,10 @@ function mergePlant(a: Rec | undefined, b: Rec | undefined, ctx: Ctx): Rec | und
   const removedAt = base.stamps["deleted"];
   if (out["deleted"] === true && removedAt !== undefined) {
     const revived = logs.some(
-      (e) => e["outcome"] === "done" && compareStamps(str(e["at"]) || ZERO_STAMP, removedAt) > 0,
+      (e) =>
+        isRec(e) &&
+        e["outcome"] === "done" &&
+        compareStamps(str(e["at"]) || ZERO_STAMP, removedAt) > 0,
     );
     if (revived) delete out["deleted"];
   }

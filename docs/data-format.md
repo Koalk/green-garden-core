@@ -83,12 +83,14 @@ Damaged blocks that do not stop the load are kept the same way, but with a warni
 - **`settings`, `drafts`, `pins` or a plant's `logs` of the wrong shape** (`drafts` that is a text) go back while
   the block still reads as empty, or as the default settings. The first setting, draft, pin or log entry made
   here replaces the damaged block, and no copy of it is kept.
+- **Log entries that are not an object** (`null`, a text) in a plant that cannot be read go back to their place
+  in its list, whatever happens to the others. They do not stop the load.
 - **Damaged `settings` lose what may be private first**: keys and texts that mention reminders, weather, a mail
   server, a password or a home point are never kept. The warning says that the settings were ignored.
 - **When two copies are merged**, damaged logs stay while neither copy has an entry, and a damaged
   `placementHistory` while neither has a move. The checkpoint and stamps of a plant that cannot be read stay
-  until the other copy has usable ones. The other damaged blocks are those of the local copy; the incoming
-  copy's are not taken over.
+  until the other copy has usable ones. Its log entries that are not an object or have no usable date always
+  stay. The other damaged blocks are those of the local copy; the incoming copy's are not taken over.
 
 An app that uses this package keeps the top-level `valuesNotRead` when it changes a garden (copy the whole
 object, do not build one from the keys you know) and writes with `exportData`.

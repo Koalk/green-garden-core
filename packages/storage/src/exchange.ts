@@ -482,7 +482,10 @@ function parsePlant(
   return { ...p, ...notRead(raw, p, reported) };
 }
 
-/** A plant that failed validation, kept as it was with a mark saying why (store load only). */
+/**
+ * A plant that failed validation, kept as it was with a mark saying why (store load only). Log entries
+ * that are not objects are set aside: migration, the plan and the screens look into every entry.
+ */
 function invalidPlant(raw: unknown, index: number, code: string): RawPlant {
   const o: Obj = isObj(raw) ? raw : { raw };
   const id = str(o["id"]) ?? `invalid-${index + 1}`;
@@ -490,7 +493,7 @@ function invalidPlant(raw: unknown, index: number, code: string): RawPlant {
     ...o,
     id,
     name: str(o["name"]) ?? id,
-    logs: Array.isArray(o["logs"]) ? (o["logs"] as LogEntry[]) : [],
+    logs: readList(o["logs"], (l) => (isObj(l) ? (l as unknown as LogEntry) : undefined)),
   };
   return {
     ...read,

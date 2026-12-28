@@ -328,4 +328,56 @@ describe("merging a plant with damaged values", () => {
       assert.deepEqual(good["stamps"], { name: STAMP });
     });
   }
+
+  const ENTRIES = { null: null, text: "x", "a number": 5, "a switch": true, "a list": ["a"] };
+  const plantIn = (text: string): Loose => (parsed(text)["plants"] as Loose[])[0] as Loose;
+  const count = (list: unknown, v: unknown): number =>
+    (list as unknown[]).filter((e) => JSON.stringify(e) === JSON.stringify(v)).length;
+
+  for (const [what, entry] of Object.entries(ENTRIES)) {
+    for (const version of [8, VERSION]) {
+      it(`an unreadable plant's log entry as ${what} survives load and save (version ${version})`, () => {
+        const plants = [{ ...PLANT, style: "unheard of", logs: [entry, LOG, "x"] }];
+        const data = load(garden({ plants, version }));
+        const once = exportData(data);
+        assert.deepEqual(plantIn(once)["logs"], [entry, LOG, "x"]);
+        assert.equal(exportData(load(once)), once, "a second load and save change nothing");
+        // Screens and the plan read `logs`, so only entries they can look into are there.
+        assert.deepEqual(data.plants[0]?.logs, [LOG]);
+      });
+    }
+
+    it(`an unreadable plant's log entry as ${what} is kept by a merge`, () => {
+      const bad = unreadable({ logs: [LOG, entry, entry] });
+      const other = { ...LOG, id: "0000000000000002" };
+      for (const copy of [unreadable({}), unreadable({ logs: [other] }), bad]) {
+        const logs = merged(bad, copy)["logs"];
+        assert.equal(count(logs, entry), 2);
+        assert.equal(count(logs, LOG), 1);
+      }
+      // The merged list is in another order than the copy it came from.
+      const twice = merged(merge(bad, unreadable({ logs: [other] })).doc, bad)["logs"];
+      assert.equal(count(twice, entry), 2, "merging a copy again adds nothing");
+      assert.equal((twice as unknown[]).length, 4);
+    });
+
+    it(`an unreadable plant's log entry as ${what} is not dropped by a checkpoint`, () => {
+      const bad = unreadable({ logs: [entry, LOG] });
+      const logs = merged(bad, unreadable({ checkpoint: CHECKPOINT }))["logs"];
+      assert.equal(count(logs, entry), 1);
+    });
+  }
+
+  it("a removed unreadable plant with a damaged log entry merges and stays removed", () => {
+    const bad = unreadable({ deleted: true, stamps: { deleted: STAMP }, logs: [null] });
+    const kept = merged(bad, unreadable({}));
+    assert.equal(kept["deleted"], true);
+    assert.deepEqual(kept["logs"], [null]);
+  });
+
+  it("a log entry without a usable date is not dropped by a checkpoint", () => {
+    const entry = { outcome: "done", id: "0000000000000003", at: STAMP };
+    const bad = unreadable({ logs: [entry], checkpoint: CHECKPOINT });
+    assert.deepEqual(merged(bad, unreadable({}))["logs"], [entry]);
+  });
 });

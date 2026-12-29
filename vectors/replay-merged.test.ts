@@ -28,8 +28,8 @@ const withLogs = (logs: readonly LogEntry[], extra: Partial<PlantInput> = {}): P
   ...extra,
   logs,
 });
-const windowOf = (plant: PlantInput, today = "2026-11-05") => {
-  const input: PlanInput = { today, plants: [plant] };
+const windowOf = (plant: PlantInput, today = "2026-11-05", prefs?: PlanInput["prefs"]) => {
+  const input: PlanInput = { today, plants: [plant], ...(prefs === undefined ? {} : { prefs }) };
   const w = computeWindows(input).windows.find((x) => x.plantId === plant.id);
   assert.ok(w, "a window for the plant");
   return w;
@@ -86,6 +86,9 @@ describe("one watering per (day, outcome)", () => {
 });
 
 describe("a checkpoint seeds the replay", () => {
+  // Every watering here is on a Saturday the plan prefers, so it teaches no rhythm (a seed carries none).
+  const saturdays = (plant: PlantInput) =>
+    windowOf(plant, "2026-11-05", { preferredWeekdays: [6] });
   // The plant starts with a learned 2-day adjustment and a streak of 1, then three weekly waterings:
   // the second of them is the third in a row, so the adjustment decays to 1 and the streak restarts.
   // State after 17 Oct: last 17 Oct, anchor 29 Oct, adjustment 1, streak 1. Two more waterings on
@@ -98,25 +101,25 @@ describe("a checkpoint seeds the replay", () => {
     adjustmentDays: 1,
     doneStreak: 1,
   };
-  const full = windowOf(withLogs([...old, ...newer], learned));
-  const flat = windowOf(withLogs([...old, ...newer], { adjustmentDays: 2, doneStreak: 0 }));
+  const full = saturdays(withLogs([...old, ...newer], learned));
+  const flat = saturdays(withLogs([...old, ...newer], { adjustmentDays: 2, doneStreak: 0 }));
 
   it("the state the seed stands for matters (the check below is sensitive)", () => {
     assert.notDeepEqual(full, flat);
   });
 
   it("replaying from the seed gives what replaying every entry gives", () => {
-    const seeded = windowOf(withLogs(newer, { checkpoint: { cutoff: "2026-10-20", seed } }));
+    const seeded = saturdays(withLogs(newer, { checkpoint: { cutoff: "2026-10-20", seed } }));
     assert.deepEqual(seeded, full);
   });
 
   it("entries before the cutoff are ignored, kept or not", () => {
-    const kept = windowOf(
+    const kept = saturdays(
       withLogs([...old, ...newer], { checkpoint: { cutoff: "2026-10-20", seed } }),
     );
     assert.deepEqual(kept, full);
     // an entry that would change the result if it counted: a still_wet before the cutoff
-    const noisy = windowOf(
+    const noisy = saturdays(
       withLogs([entry("2026-10-18", "still_wet"), ...newer], {
         checkpoint: { cutoff: "2026-10-20", seed },
       }),
@@ -125,7 +128,7 @@ describe("a checkpoint seeds the replay", () => {
   });
 
   it("an entry on the cutoff day still counts", () => {
-    const on = windowOf(
+    const on = saturdays(
       withLogs([entry("2026-10-20", "still_wet"), ...newer], {
         checkpoint: { cutoff: "2026-10-20", seed },
       }),
@@ -134,7 +137,7 @@ describe("a checkpoint seeds the replay", () => {
   });
 
   it("the seed replaces the plant's own replay fields", () => {
-    const stale = windowOf(
+    const stale = saturdays(
       withLogs(newer, {
         lastWatered: "2026-01-01",
         anchor: "2026-01-08",
@@ -148,7 +151,7 @@ describe("a checkpoint seeds the replay", () => {
 
   it("a move dated before the cutoff is already in the seed", () => {
     const moved = (history: NonNullable<PlantInput["placementHistory"]>) =>
-      windowOf(
+      saturdays(
         withLogs([], {
           placementHistory: history,
           checkpoint: {
@@ -166,8 +169,8 @@ describe("a checkpoint seeds the replay", () => {
   });
 
   it("a checkpoint with an unreadable cutoff is ignored", () => {
-    const plain = windowOf(withLogs([...old, ...newer], learned));
-    const bad = windowOf(
+    const plain = saturdays(withLogs([...old, ...newer], learned));
+    const bad = saturdays(
       withLogs([...old, ...newer], { ...learned, checkpoint: { cutoff: "last week", seed } }),
     );
     assert.deepEqual(bad, plain);

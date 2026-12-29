@@ -269,6 +269,21 @@ person:
   from the device's clock the removal is also kept as a tombstone, so merging with a copy that still holds
   the entry does not bring it back. Entries from before version 11 have no `id` and cannot be undone this
   way.
+- **A plant learns the rhythm it is watered in.** A `done` entry clearly before the last day of the plant's
+  window (more than a tenth of that gap, at least a day) brings the next reminder one step closer to the gap
+  the person left: a quarter of the season's interval, never past the gap. A later one (more than the same
+  slack after the reminder) or a `still_wet` moves it back one step, until the catalogue's own last day,
+  where the rhythm is dropped and the usual schedule holds again. With a rhythm the window ends on that day,
+  counted from the last watering, and assumed care facts do not stretch it. A rhythm learned in growth is
+  stretched by the rest factor in winter; one learned in the rest season is not shortened in summer. It is
+  never shorter than a quarter of the season's catalogue interval.
+  - It teaches nothing when rain reaches the plant, when the plant moved since the last watering, when no
+    day of the window was free, or when it follows another watering within 2 days (and a quarter of the
+    interval). Inside the window it also teaches nothing on a day another plant was watered or on a
+    preferred weekday, because the plan may have chosen that day. A late one after days away does not
+    lengthen the rhythm.
+  - The rhythm is worked out from the entries on every replay and stored nowhere. A checkpoint seed does not
+    carry it: a replay from a seed learns it again from the entries after the cutoff.
 - **A corrected `lastWatered` stands.** A `done` entry dated on or before `lastWatered` still counts for the
   learned adjustment, but does not move the last watering back or the schedule on; a later one does both. A
   `lastWatered` after today gives way to the `done` entries up to today, when there are any.

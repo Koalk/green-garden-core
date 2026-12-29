@@ -142,6 +142,8 @@ describe("learning", () => {
     const after = windowOf(
       {
         today: "2026-11-12",
+        // a Wednesday the plan prefers: the day is the plan's choice, so it teaches no rhythm.
+        prefs: { preferredWeekdays: [3] },
         plants: [{ ...plant, logs: [{ date: "2026-11-11", outcome: "done" }] }],
       },
       "monstera",

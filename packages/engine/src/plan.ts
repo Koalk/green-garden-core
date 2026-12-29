@@ -3,13 +3,14 @@
 import { formatDate, parseDate, weekday, type Day } from "./dates.ts";
 import {
   applyLog,
-  band,
+  bandAt,
   compute,
   initialState,
   intervalAt,
   makeConfig,
   type Computed,
   type Config,
+  type OwnDay,
   type State,
 } from "./model.ts";
 import {
@@ -102,6 +103,12 @@ function track(input: PlanInput, ctx: Context): { tracked: Tracked[]; reminderOn
   const reminderOnly: string[] = [];
   const seen = new Set<string>();
   const plants: readonly PlantInput[] = input.plants ?? [];
+  // how many plants were watered on each day: a day shared with others may be the plan's choice.
+  const wateredOn = new Map<string, number>();
+  for (const p of plants) {
+    const dates = new Set((p.logs ?? []).filter((l) => l.outcome === "done").map((l) => l.date));
+    for (const d of dates) wateredOn.set(d, (wateredOn.get(d) ?? 0) + 1);
+  }
   for (const p of [...plants].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))) {
     if (seen.has(p.id)) {
       ctx.issues.push(`duplicate plant id ${p.id}`);
@@ -204,6 +211,7 @@ function track(input: PlanInput, ctx: Context): { tracked: Tracked[]; reminderOn
       if (cutoff !== undefined && day < cutoff) return;
       dated.push({ day, rank: 0, moveTo: to });
     });
+    const moveDays = story.slice(1).map((e) => parseDate(e.on) ?? 0);
     // A rain event sorts after anything a person logged the same day.
     dated.sort((a, b) => a.day - b.day || a.rank - b.rank);
     // PROVISIONAL: a last watering dated after today (a slip in the date) gives way to the waterings that
@@ -219,7 +227,13 @@ function track(input: PlanInput, ctx: Context): { tracked: Tracked[]; reminderOn
       if (ev.moveTo !== undefined) {
         state = moved(ev.moveTo, state, ev.day, ctx.climate);
       } else if (ev.entry !== undefined) {
-        state = applyLog(cfgOn(ev.day), state, ev.entry.outcome, ev.day, ctx.climate, ev.entry.mm);
+        const at = cfgOn(ev.day);
+        const grouped = (wateredOn.get(ev.entry.date) ?? 0) > 1;
+        const own =
+          ev.entry.outcome === "done"
+            ? ownDay(at, state, ev.day, moveDays, grouped, ctx)
+            : undefined;
+        state = applyLog(at, state, ev.entry.outcome, ev.day, ctx.climate, ev.entry.mm, own);
       }
     }
     // PROVISIONAL: "skip" pressed today means not today. The plant waits until
@@ -238,6 +252,36 @@ function track(input: PlanInput, ctx: Context): { tracked: Tracked[]; reminderOn
     });
   }
   return { tracked, reminderOnly };
+}
+
+/**
+ * How the day of a watering a person logged came about, or undefined when the gap says nothing about how
+ * often they water the plant: rain reaches it (the gap is weather), it moved since the last watering (the
+ * gap belongs to two places), or no day of the window was free (then the app itself asks early or late).
+ */
+function ownDay(
+  cfg: Config,
+  st: State,
+  day: Day,
+  moveDays: readonly Day[],
+  grouped: boolean,
+  ctx: Context,
+): OwnDay | undefined {
+  const last = st.last;
+  if (last === undefined || day <= last || cfg.creditMm > 0) return undefined;
+  if (moveDays.some((m) => m > last && m <= day)) return undefined;
+  const prefs = ctx.input.prefs;
+  const dates = new Set(prefs?.unavailableDates ?? []);
+  const weekdays = new Set(prefs?.unavailableWeekdays ?? []);
+  const isAway = (d: Day): boolean => dates.has(formatDate(d)) || weekdays.has(weekday(d));
+  const w = compute(cfg, st, day, ctx.climate);
+  let asked: Day | undefined;
+  for (let d = w.earliest; d <= w.latest; d += 1) if (!isAway(d)) asked = d;
+  if (asked === undefined) return undefined;
+  let away = false;
+  for (let d = asked + 1; d < day; d += 1) if (dates.has(formatDate(d))) away = true;
+  const preferred = (prefs?.preferredWeekdays ?? []).includes(weekday(day));
+  return { asked, alone: !grouped && !preferred, away };
 }
 
 /**
@@ -749,12 +793,12 @@ function outlookOf(t: Tracked, ctx: Context, end: Day, avail: Availability): Out
   let carried: State = t.initial;
   for (const stop of stops) {
     if (from !== undefined) {
-      const interval = intervalAt(t.cfg, carried, from, ctx.climate);
-      const b = band(t.cfg.style, interval);
+      const b = bandAt(t.cfg, carried, from, ctx.climate);
+      const interval = b.intervalDays;
       const gap = stop.day - from;
       // An assumed care fact stretches the window past the band (model.ts `compute`), so a watering the
       // planner put at the end of that window is on schedule, not past what the plant tolerates.
-      if (gap > b.high + t.cfg.marginDays) {
+      if (gap > b.high) {
         const pastIdeal = gap - interval;
         // the away stretch is the cause only when an unavailable day lies in the part of the gap
         // that is still ahead of today and after the band opened (an old `lastWatered` is overdue, not away).

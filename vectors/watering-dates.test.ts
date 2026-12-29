@@ -62,8 +62,9 @@ describe("a corrected last watering", () => {
 
   it("a later done log still moves the schedule on", () => {
     const w = windowOf(withLogs(log("2026-12-05"), log("2026-12-28")), "2026-12-28");
-    // band 2 to 6 January, ideal date 29 December + 7 = 5 January, so 3 to 7 January: together 3 to 6
-    assert.deepEqual([w.earliest, w.latest], ["2027-01-03", "2027-01-06"]);
+    // watered alone on day 6, before its last day (9): one step of 2 days brings the reminder to day 7,
+    // the window opens on day 5, and both count from this watering.
+    assert.deepEqual([w.earliest, w.latest], ["2027-01-02", "2027-01-04"]);
   });
 
   it("undoing the older log changes nothing, undoing the later one returns to the correction", () => {

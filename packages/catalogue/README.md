@@ -132,6 +132,8 @@ Validation (`pnpm check`):
 6. No `user` confidence in the bundled files.
 7. `floweringMonths` is a non-empty, strictly ascending list of whole months 1 to 12;
    `needsPollination` is `true` or `false`.
+8. In the bundled files, a `lookAlikeNote` is about the plants: no internal list rows, and nothing about
+   pages, sources or fetching.
 
 ### Flowering months and pollination
 

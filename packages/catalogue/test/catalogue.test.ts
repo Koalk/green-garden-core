@@ -917,3 +917,39 @@ describe("catalogue-draft watering style", () => {
     assert.deepEqual(missing, []);
   });
 });
+
+describe("catalogue-draft look-alike notes", () => {
+  // A lookAlikeNote is shown to a person telling plants apart, so it speaks about plants, not about the research.
+  const RESEARCH_TALK = [
+    /\brow \d/i,
+    /\bpages?\b/i,
+    /\bsources?\b/i,
+    /\bfetch(?:ed|es|ing)?\b/i,
+    /\b(?:without saying|(?:do|does|did) not say)\b/i,
+  ];
+  const isResearchTalk = (note: string): boolean => RESEARCH_TALK.some((re) => re.test(note));
+
+  it("recognises research talk, and leaves notes about plants alone", () => {
+    for (const note of [
+      "The other small pot citrus on row 12.",
+      "The pages fetched do not help.",
+      "No source tells them apart.",
+      "Often confused with it, without saying how to tell them apart.",
+    ])
+      assert.ok(isResearchTalk(note), note);
+    for (const note of [
+      "Leaves sit in rows 2 cm apart; the look-alike has them in pairs.",
+      "RHS: skin allergen, wear gloves when handling.",
+    ])
+      assert.ok(!isResearchTalk(note), note);
+  });
+
+  it("no note names an internal list row or talks about pages, sources or fetching", () => {
+    const refused = loaded.flatMap(({ json }) =>
+      (json as { entries: { id: string; lookAlikeNote?: string }[] }).entries
+        .filter((e) => e.lookAlikeNote !== undefined && isResearchTalk(e.lookAlikeNote))
+        .map((e) => e.id),
+    );
+    assert.deepEqual(refused, []);
+  });
+});

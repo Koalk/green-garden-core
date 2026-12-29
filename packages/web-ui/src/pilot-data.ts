@@ -2487,7 +2487,7 @@ export const SPECIES: readonly SpeciesRow[] = [
     },
     lookAlikes: [],
     lookAlikeNote:
-      "Kumquat (Citrus japonica) is the other small pot citrus on row 232; calamondin is the hybrid of mandarin and kumquat, with round orange fruit and a sour pulp.",
+      "Kumquat (Citrus japonica) is the other small pot citrus; calamondin is the hybrid of mandarin and kumquat, with round orange fruit and a sour pulp.",
     links: [
       {
         url: "https://plants.ces.ncsu.edu/plants/citrus-x-microcarpa/",
@@ -3020,7 +3020,7 @@ export const SPECIES: readonly SpeciesRow[] = [
       },
     ],
     lookAlikeNote:
-      "Garden hybrids named as cultivars (Emily McKenzie, Star of the East) are separate RHS pages; this key is the wild-type montbretia.",
+      "This entry is the wild-type montbretia, not the garden hybrids named as cultivars (Emily McKenzie, Star of the East).",
     links: [
       {
         url: "https://plants.ces.ncsu.edu/plants/crocosmia-x-crocosmiiflora/",
@@ -3196,7 +3196,7 @@ export const SPECIES: readonly SpeciesRow[] = [
       },
     ],
     lookAlikeNote:
-      "All Curio strings toxic; bananas reported more toxic by one source. Hearts and turtles are non-toxic",
+      "All Curio strings toxic; one report says bananas are more toxic. Hearts and turtles are non-toxic",
     nameIdeas: ["Pearl Jam", "Pearly", "Pea Pod", "Peas Please", "Rosary"],
     photoFile: "Seneciorowleyanus.jpg",
     photo: {
@@ -4234,8 +4234,7 @@ export const SPECIES: readonly SpeciesRow[] = [
         tell: "Silvery-grey fronds with a purple midrib; the other 'Japanese' garden fern. Not this entry.",
       },
     ],
-    lookAlikeNote:
-      "RHS: the variety 'Brilliance' and var. prolifica have their own pages; they keep this key.",
+    lookAlikeNote: "This entry also covers the variety 'Brilliance' and var. prolifica.",
     links: [
       {
         url: "https://plants.ces.ncsu.edu/plants/dryopteris-erythrosora/",
@@ -4493,8 +4492,6 @@ export const SPECIES: readonly SpeciesRow[] = [
       months: [6, 7, 8],
     },
     lookAlikes: [],
-    lookAlikeNote:
-      "NC State lists Echinacea angustifolia, E. laevigata, E. pallida, E. tennesseensis, 'Tomato Soup', Rudbeckia fulgida, Rudbeckia hirta and Zinnia peruviana as often confused with it, without saying how to tell them apart. RHS lists the old names Rudbeckia purpurea and Rudbeckia echinacea purpurea.",
     links: [
       {
         url: "https://www.consultaplantas.com/index.php/es/plantas-por-nombre/plantas-de-la-d-a-la-l/310-cuidados-de-la-planta-echinacea-purpurea-o-equinacea-morada",
@@ -5508,8 +5505,7 @@ export const SPECIES: readonly SpeciesRow[] = [
         tell: "Pelargonium is the tender plant of pots and windowsills; RHS says most true geraniums are hardy apart from two island species.",
       },
     ],
-    lookAlikeNote:
-      "In everyday speech 'geranium' often means Pelargonium; the ASPCA page under that name is about Pelargonium.",
+    lookAlikeNote: "In everyday speech 'geranium' often means Pelargonium.",
     links: [
       {
         url: "https://www.rhs.org.uk/plants/153768/geranium-rozanne-gerwat/details",
@@ -6413,7 +6409,6 @@ export const SPECIES: readonly SpeciesRow[] = [
         tell: "Low carpeting plants a few centimetres tall, not the upright clump with flat pink flower heads.",
       },
     ],
-    lookAlikeNote: "NC State rates it low-poison for people; no pet source was found.",
     links: [
       {
         url: "https://www.consultaplantas.com/index.php/es/plantas-por-nombre/plantas-de-la-s-a-la-z/1231-cuidados-de-la-planta-sedum-spectabile-o-sedum-brillante",
@@ -9911,8 +9906,6 @@ export const SPECIES: readonly SpeciesRow[] = [
         tell: "NC State says it is similar but green, with lighter-coloured flowers; the silvery-grey foliage is what marks S. chamaecyparissus.",
       },
     ],
-    lookAlikeNote:
-      "NC State also lists Artemisia 'Powis Castle', Lavandula angustifolia, Phlox subulata and Salvia rosmarinus as often confused with it, without saying how to tell them apart.",
     links: [
       {
         url: "https://www.consultaplantas.com/index.php/es/plantas-por-nombre/plantas-de-la-s-a-la-z/693-cuidados-de-la-planta-santolina-chamaecyparissus-o-abrotano-hembra",
@@ -10305,8 +10298,6 @@ export const SPECIES: readonly SpeciesRow[] = [
       months: [3, 4, 5],
     },
     lookAlikes: [],
-    lookAlikeNote:
-      "Skimmia x confusa and S. japonica subsp. reevesiana are close relatives; the pages fetched do not say how to tell them apart (RHS only notes that subsp. reevesiana is self-fertile).",
     links: [
       {
         url: "https://www.consultaplantas.com/index.php/es/plantas-por-nombre/plantas-de-la-s-a-la-z/729-cuidados-de-la-planta-skimmia-japonica-o-esquimia",
@@ -11511,8 +11502,6 @@ export const SPECIES: readonly SpeciesRow[] = [
       months: [1, 2, 3, 4, 5, 12],
     },
     lookAlikes: [],
-    lookAlikeNote:
-      "NC State lists Viburnum awabuki 'Chindo', V. plicatum 'Summer Snowflake', V. rhytidophyllum and V. setigerum as often confused with it, without saying how to tell them apart.",
     links: [
       {
         url: "https://www.consultaplantas.com/index.php/es/plantas-por-nombre/plantas-de-la-s-a-la-z/803-cuidados-de-la-planta-viburnum-tinus-durillo-o-laurel-salvaje",

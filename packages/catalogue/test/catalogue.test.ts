@@ -18,89 +18,74 @@ const loaded = files.map((f) => ({
   json: JSON.parse(readFileSync(new URL(f, dir), "utf8")) as unknown,
 }));
 
-// Research runs (rows 51 to 200). Each batch of 5 extends this list first (red), then the files.
+// Researched entries. Each batch of 5 extends this list first (red), then the files.
 const RESEARCHED = [
-  // batch 1a: rows 53, 56, 61, 72, 80
   "pelargonium-x-hortorum",
   "petunia-x-atkinsiana",
   "cyclamen-persicum",
   "begonia-x-tuberhybrida",
   "pelargonium-peltatum",
-  // batch 1b: rows 81, 82, 92, 109, 110
   "impatiens-walleriana",
   "mentha-spicata",
   "coleus-scutellarioides",
   "howea-forsteriana",
   "echeveria-elegans",
-  // batch 1c: rows 136, 137, 139, 140, 141
   "euphorbia-pulcherrima",
   "chrysanthemum-x-morifolium",
   "gardenia-jasminoides",
   "clivia-miniata",
   "asparagus-setaceus",
-  // batch 1d: rows 144, 147, 148, 160, 162
   "dracaena-angolensis",
   "lobelia-erinus",
   "dichondra-argentea",
   "petroselinum-crispum",
   "ocimum-basilicum",
-  // batch 1e: rows 180, 181, 192, 193, 194
   "mandevilla-sanderi",
   "jasminum-sambac",
   "haworthiopsis-attenuata",
   "opuntia-microdasys",
   "adiantum-raddianum",
-  // batch 1f: rows 195 to 199
   "platycerium-bifurcatum",
   "begonia-rex-cultorum",
   "ulmus-parvifolia",
   "goeppertia-orbifolia",
   "begonia-maculata",
-  // batch 1g: row 200
   "trachelospermum-jasminoides",
-  // batch 2a: rows 51, 52, 54, 55, 57
   "lavandula-angustifolia",
   "hydrangea-macrophylla",
   "salvia-rosmarinus",
   "rosa",
   "fuchsia-magellanica",
-  // batch 2b: rows 58, 59, 60, 62, 63
   "hosta",
   "thymus-vulgaris",
   "dahlia",
   "agapanthus-africanus",
   "olea-europaea",
-  // batch 3: rows 64, 65, 66, 67, 68
   "salvia-nemorosa",
   "begonia-cucullata",
   "rhododendron",
   "salvia-officinalis",
   "viola-x-wittrockiana",
-  // batch 4: rows 70, 73, 74, 75, 76
   "nerium-oleander",
   "jasminum-officinale",
   "narcissus-pseudonarcissus",
   "buxus-sempervirens",
   "pittosporum-tenuifolium",
-  // batch 6 (run 12): calamondin (row 232), rows 87 to 90
   "citrus-x-microcarpa",
   "tulipa-gesneriana",
   "lantana-camara",
   "hylotelephium-spectabile",
   "clematis",
-  // batch 7 (run 13): rows 91, 93, 94, 95, 96
   "zinnia-elegans",
   "fragaria-x-ananassa",
   "lactuca-sativa",
   "camellia-japonica",
   "photinia-x-fraseri",
-  // batch 8 (run 14): rows 97 to 101
   "choisya-ternata",
   "ilex-aquifolium",
   "daphne-odora",
   "abelia-x-grandiflora",
   "dryopteris-erythrosora",
-  // batch 9 (run 15): rows 102 to 106
   "nassella-tenuissima",
   "festuca-glauca",
   "cenchrus-alopecuroides",
@@ -126,7 +111,7 @@ describe("catalogue-draft pilot files", () => {
     }
   });
 
-  // Batch 3 (starter-list rows 26 to 50). Each batch of 5 extends this list first (red), then the files.
+  // Batch 3 of the starter list. Each batch of 5 extends this list first (red), then the files.
   const BATCH3 = [
     "dypsis-lutescens",
     "dracaena-sanderiana",
@@ -948,6 +933,20 @@ describe("catalogue-draft look-alike notes", () => {
     const refused = loaded.flatMap(({ json }) =>
       (json as { entries: { id: string; lookAlikeNote?: string }[] }).entries
         .filter((e) => e.lookAlikeNote !== undefined && isResearchTalk(e.lookAlikeNote))
+        .map((e) => e.id),
+    );
+    assert.deepEqual(refused, []);
+  });
+});
+
+describe("catalogue-draft provenance notes", () => {
+  // A reader of this repo can only look up what is in it, so a note names a plant, not a numbered list row.
+  const ROW_NUMBER = /\brows?\s+(?:ES)?\d/i;
+
+  it("no note gives a row number", () => {
+    const refused = loaded.flatMap(({ json }) =>
+      (json as { entries: { id: string; provenance: { notes?: string } }[] }).entries
+        .filter((e) => ROW_NUMBER.test(e.provenance.notes ?? ""))
         .map((e) => e.id),
     );
     assert.deepEqual(refused, []);

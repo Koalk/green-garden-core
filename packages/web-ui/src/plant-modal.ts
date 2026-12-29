@@ -12,7 +12,7 @@ import {
   openPlantbookSearch,
   type Fetcher,
 } from "@green-garden/providers";
-import { spaceView, type AppData, type Plant } from "@green-garden/storage";
+import { spaceView, type AppData } from "@green-garden/storage";
 import { openBrowserStorage } from "./garden-file.ts";
 import { addPlant, updatePlant } from "./actions.ts";
 import {
@@ -42,7 +42,7 @@ import {
   placementAfterAsk,
   placementNeedsHome,
 } from "./placement.ts";
-import { flipsPlace } from "./moves.ts";
+import { editedPlant, flipsPlace } from "./moves.ts";
 import { parseRanges, presetRanges, serialiseRanges, sunRowHtml } from "./sun-hours.ts";
 import { esc, t } from "./text.ts";
 import { SPECIES, type SpeciesRow } from "./pilot-data.ts";
@@ -71,16 +71,6 @@ function speciesByName(name: string | undefined): SpeciesRow | undefined {
   return q === ""
     ? undefined
     : SPECIES.find((r) => normalise(r.scientificName) === q || normalise(r.name) === q);
-}
-
-/** The edited plant with the place it had before; the move then changes it with a date. */
-function keepPlace(plant: Omit<Plant, "id" | "spaceId">, old: Plant): Plant {
-  const rest = Object.fromEntries(Object.entries(plant).filter(([k]) => k !== "placement"));
-  return {
-    ...rest,
-    id: old.id,
-    ...(old.placement === undefined ? {} : { placement: old.placement }),
-  } as Plant;
 }
 
 export function createPlantModal(host: ModalHost): {
@@ -411,7 +401,7 @@ export function createPlantModal(host: ModalHost): {
     const next =
       old === undefined
         ? addPlant(data, plant, host.today())
-        : updatePlant(data, flips ? keepPlace(plant, old) : { ...plant, id: old.id });
+        : updatePlant(data, editedPlant(old, plant, host.today()));
     host.commit(
       draftId === undefined ? next : deleteDraft(next, draftId),
       old === undefined ? t("notice.plantAdded") : t("notice.plantSaved"),

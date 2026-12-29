@@ -5,6 +5,7 @@ import { describe, it } from "node:test";
 import {
   computeWindows,
   creditMmOn,
+  historyAfterEdit,
   parseDate,
   placementOn,
   planDays,
@@ -319,5 +320,60 @@ describe("recordMove", () => {
       placement: "outdoor_pot",
       sheltered: true,
     });
+  });
+});
+
+describe("historyAfterEdit: an edit of the place or cover with no date of its own", () => {
+  const TODAY = "2026-10-20";
+  const covered: PlantInput = { ...calamondin, sheltered: true };
+
+  it("another cover changes the entry of the current stay, and only that", () => {
+    assert.deepEqual(historyAfterEdit(calamondin, covered, TODAY), [
+      { on: "2026-01-01", placement: "indoor" },
+      { on: "2026-10-15", placement: "outdoor_pot", sheltered: true },
+    ]);
+  });
+  it("keeps what a newer build wrote on the entries", () => {
+    const placementHistory = [
+      { on: "2026-01-01", placement: "indoor", newer: 1 },
+      { on: "2026-10-15", placement: "outdoor_pot", sheltered: true, newer: 2 },
+    ] as const;
+    const open = { ...calamondin, sheltered: false, placementHistory };
+    assert.deepEqual(historyAfterEdit({ ...open, sheltered: true }, open, TODAY), [
+      { on: "2026-01-01", placement: "indoor", newer: 1 },
+      { on: "2026-10-15", placement: "outdoor_pot", newer: 2 },
+    ]);
+  });
+  it("leaving the ground is dated today, on top of the older stays", () => {
+    const ground: PlantInput = { ...calamondin, placement: "ground" };
+    assert.deepEqual(historyAfterEdit(ground, { ...ground, placement: "indoor" }, TODAY), [
+      ...(calamondin.placementHistory ?? []),
+      { on: TODAY, placement: "indoor" },
+    ]);
+  });
+  it("a new cover on a plant whose last entry is about another place adds the stay", () => {
+    const placementHistory = [{ on: "2026-01-01", placement: "indoor" }] as const;
+    assert.deepEqual(historyAfterEdit(calamondin, { ...covered, placementHistory }, TODAY), [
+      { on: "2026-01-01", placement: "indoor" },
+      { on: TODAY, placement: "outdoor_pot", sheltered: true },
+    ]);
+  });
+  it("a last entry dated after today is corrected, not followed by an earlier one", () => {
+    const ground: PlantInput = { ...calamondin, placement: "ground" };
+    assert.deepEqual(historyAfterEdit(ground, { ...ground, placement: "indoor" }, "2026-10-01"), [
+      { on: "2026-01-01", placement: "indoor" },
+      { on: "2026-10-15", placement: "indoor" },
+    ]);
+  });
+  it("nothing to say: no history, in the ground, or neither place nor cover edited", () => {
+    const plain = without(calamondin, "placementHistory");
+    assert.equal(historyAfterEdit(plain, { ...plain, sheltered: true }, TODAY), undefined);
+    const ground: PlantInput = { ...covered, placement: "ground" };
+    for (const [before, after] of [
+      [calamondin, ground],
+      [covered, covered],
+      [ground, { ...ground, sheltered: false }],
+    ] as const)
+      assert.equal(historyAfterEdit(before, after, TODAY), calamondin.placementHistory);
   });
 });

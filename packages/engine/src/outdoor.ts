@@ -550,3 +550,39 @@ export function recordMove(
     ...(entry.placement === "outdoor_pot" ? { sheltered: entry.sheltered === true } : {}),
   };
 }
+
+/**
+ * The history of a plant whose place or cover was edited without a date (a form, not a move), so that
+ * the plan follows the edit. `after` is the edited plant, still with the history it had.
+ *
+ * - Another cover corrects the current stay: its entry changes, so its past days count by the new
+ *   cover, as they do for a plant with no history. Earlier stays are untouched, and learning goes on.
+ * - A plant that leaves the ground gets an entry dated today, unless the last one already says where it
+ *   is: the ground is not in the history, so the last entry is about an older stay.
+ *
+ * Any other edit, a plant in the ground and a plant without a history get `after`'s own history back.
+ */
+export function historyAfterEdit(
+  before: PlantInput,
+  after: PlantInput,
+  today: string,
+): readonly PlacementEntry[] | undefined {
+  const history = after.placementHistory;
+  const last = placementEntries(after).at(-1);
+  const leftGround = before.placement === "ground";
+  const newCover = (before.sheltered === true) !== (after.sheltered === true);
+  if (history === undefined || last === undefined || !(leftGround || newCover)) return history;
+  const placement = after.placement === "outdoor_pot" ? "outdoor_pot" : "indoor";
+  const sheltered = placement === "outdoor_pot" && after.sheltered === true;
+  if (last.placement === placement && (last.sheltered === true) === sheltered) return history;
+  if (leftGround || last.placement !== placement) {
+    const move = recordMove(after, { on: today, placement, sheltered }, today);
+    if (move.ok) return move.placementHistory;
+    // The last entry is dated after today (the clock went back): it is corrected instead.
+  }
+  return history.map((e) => {
+    if (e !== last) return e;
+    const rest = Object.fromEntries(Object.entries(e).filter(([k]) => k !== "sheltered"));
+    return { ...rest, on: e.on, placement, ...(sheltered ? { sheltered } : {}) };
+  });
+}

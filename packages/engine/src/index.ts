@@ -21,6 +21,7 @@ export {
   DEFAULT_CLIMATE,
   WINTER_SOAK_DAYS,
   creditMmOn,
+  historyAfterEdit,
   placementOn,
   recordMove,
   resolveCare,

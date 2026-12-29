@@ -5,7 +5,13 @@
  * engine's `recordMove`; this file only checks the date, applies the result to the app data and undoes it.
  */
 import { clearCardChoices } from "./seasonal-cards.ts";
-import { formatDate, parseDate, placeInterval, recordMove } from "@green-garden/engine";
+import {
+  formatDate,
+  historyAfterEdit,
+  parseDate,
+  placeInterval,
+  recordMove,
+} from "@green-garden/engine";
 import { buildPlanInput, type AppData, type Plant } from "@green-garden/storage";
 import { esc, t } from "./text.ts";
 
@@ -24,6 +30,28 @@ export function flipsPlace(old: Plant, edited: Pick<Plant, "placement">): boolea
     edited.placement !== "ground" &&
     moveTarget(old) === (edited.placement === "outdoor_pot" ? "outdoor_pot" : "indoor")
   );
+}
+
+/**
+ * The plant to store after an edit. A flip between indoors and a pot outside keeps the old place here:
+ * the move sheet then changes it with a date. Any other edit of the place or the cover reaches the history,
+ * which is what the plan reads.
+ */
+export function editedPlant(
+  old: Plant,
+  edited: Omit<Plant, "id" | "spaceId">,
+  today: string,
+): Plant {
+  const { placement, ...rest } = edited;
+  const place = flipsPlace(old, edited) ? old.placement : placement;
+  const plant: Plant = {
+    ...rest,
+    id: old.id,
+    spaceId: old.spaceId,
+    ...(place === undefined ? {} : { placement: place }),
+  };
+  const placementHistory = historyAfterEdit(old, plant, today);
+  return placementHistory === undefined ? plant : { ...plant, placementHistory };
 }
 
 /**

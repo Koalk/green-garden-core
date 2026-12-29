@@ -4,7 +4,6 @@
  * "Bring inside" and "Put outside": the sheet's rules and markup. The move itself is the
  * engine's `recordMove`; this file only checks the date, applies the result to the app data and undoes it.
  */
-import { clearCardChoices } from "./seasonal-cards.ts";
 import {
   formatDate,
   historyAfterEdit,
@@ -14,6 +13,7 @@ import {
 } from "@green-garden/engine";
 import { buildPlanInput, type AppData, type Plant } from "@green-garden/storage";
 import { esc, t } from "./text.ts";
+import { cardStateOf, clearCardChoices, returnCardChoices } from "./seasonal-cards.ts";
 
 export type MoveTarget = "indoor" | "outdoor_pot";
 
@@ -125,9 +125,36 @@ export function applyMove(
   );
 }
 
-/** Puts the plant as it was before the move back (the 10 seconds of undo). */
-export function undoMove(data: AppData, before: Plant): AppData {
-  return { ...data, plants: data.plants.map((p) => (p.id === before.id ? before : p)) };
+/** A move that can still be taken back: the garden just before it and just after it. */
+export interface UndoableMove {
+  readonly plantId: string;
+  readonly before: AppData;
+  readonly after: AppData;
+}
+
+/**
+ * Takes the move back and leaves alone whatever else changed since (logs, name, other edits). The place and
+ * its history always return. The cover and the room return only if the move changed them and nobody has
+ * changed them again. Card choices the move cleared return too.
+ */
+export function undoMove(data: AppData, move: UndoableMove): AppData {
+  const [old, moved, current] = [move.before, move.after, data].map((d) =>
+    d.plants.find((p) => p.id === move.plantId),
+  );
+  if (old === undefined || moved === undefined || current === undefined) return data;
+  const returning = new Set<string>(["placement", "placementHistory"]);
+  for (const k of ["sheltered", "roomId"] as const) {
+    if (moved[k] !== old[k] && current[k] === moved[k]) returning.add(k);
+  }
+  const plant = Object.fromEntries([
+    ...Object.entries(current).filter(([k]) => !returning.has(k)),
+    ...Object.entries(old).filter(([k]) => returning.has(k)),
+  ]) as unknown as Plant;
+  return returnCardChoices(
+    { ...data, plants: data.plants.map((p) => (p.id === plant.id ? plant : p)) },
+    move.plantId,
+    cardStateOf(move.before),
+  );
 }
 
 /** The sheet: date, Open/Under cover when going outside, a room when going in and none is remembered. */

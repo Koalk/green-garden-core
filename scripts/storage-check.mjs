@@ -7,6 +7,7 @@
 //     them has a form half filled;
 //   - a form filled in before the other tab saved adds to that save instead of replacing it;
 //   - with full storage a message stays, the stored garden is unchanged, and Retry saves later;
+//   - Undo after moving a plant keeps a watering logged since the move;
 //   - blocked storage, and a damaged garden too large to copy, show a message and not "Loading...";
 //   - the last three imports can be undone one by one, also after a reload, and brought back;
 //   - an import with no room for a copy of the garden changes nothing and says so;
@@ -242,6 +243,23 @@ async function fullStorage() {
     await a.evalIn(`document.querySelector("#save-failed") === null`),
     "full storage: the message stays after a good save",
   );
+}
+
+async function moveUndo() {
+  await seed(a, { [KEY]: gardenText(1) });
+  await open(a);
+  const plant = async () => (await garden(a)).plants[0];
+  await click(a, '[data-action=move][data-id="p1"]');
+  await goTo(a, "today");
+  await click(a, "form[data-form=move] button[type=submit]");
+  check((await plant()).placement === "outdoor_pot", "move: the plant did not move");
+  await click(a, '[data-action=log][data-id="p1"][data-outcome=done]');
+  check((await plant()).logs?.length === 1, "move: the watering was not logged");
+  await click(a, "[data-action=move-undo]");
+  const back = await plant();
+  check(back.placement === undefined, "move: Undo did not put the plant back");
+  check(back.placementHistory === undefined, "move: Undo left the move in the history");
+  check(back.logs?.length === 1, "move: Undo lost the watering logged after the move");
 }
 
 async function startUp() {
@@ -491,6 +509,7 @@ try {
     twoTabs,
     sameMoment,
     fullStorage,
+    moveUndo,
     startUp,
     importUndo,
     refusedImport,

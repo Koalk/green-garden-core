@@ -6,7 +6,8 @@ import { afterEach, describe, it } from "node:test";
 import { setLocale } from "@green-garden/i18n";
 import { parseOpenMeteo, toWeatherDays } from "@green-garden/providers";
 import { emptyData, exportData, importData, type AppData, type Plant } from "@green-garden/storage";
-import { plantFromFields } from "../src/drafts.ts";
+import { logOutcome, updatePlant } from "../src/actions.ts";
+import { plantFromFields, plantToFields } from "../src/drafts.ts";
 import { modalHtml } from "../src/modal.ts";
 import {
   applyMove,
@@ -16,6 +17,7 @@ import {
   moveSheetHtml,
   moveTarget,
   undoMove,
+  type MoveChoice,
 } from "../src/moves.ts";
 import { plantRows } from "../src/view.ts";
 import {
@@ -101,7 +103,7 @@ describe("move sheet", () => {
     const d = dataWith(plant());
     const next = applyMove(d, "p1", { on: TODAY }, TODAY);
     assert.ok(next);
-    assert.deepEqual(undoMove(next, plant()), d);
+    assert.deepEqual(undoMove(next, { plantId: "p1", before: d, after: next }), d);
   });
 
   it("the sheet shows date, cover row only when going outside, and one Move it button", () => {
@@ -115,6 +117,97 @@ describe("move sheet", () => {
     assert.doesNotMatch(inn, /name="sheltered"/);
     assert.match(inn, /name="roomId"/);
     assert.doesNotMatch(moveSheetHtml(plant({ roomId: "r1" }), TODAY, []), /name="roomId"/);
+  });
+});
+
+describe("undoing a move takes back the move and nothing else", () => {
+  /** Moves p1, lets `since` change the garden, then undoes the move. */
+  const undone = (
+    before: AppData,
+    choice: Partial<MoveChoice> = {},
+    since: (d: AppData) => AppData = (d) => d,
+  ): AppData => {
+    const after = applyMove(before, "p1", { on: TODAY, ...choice }, TODAY);
+    assert.ok(after);
+    assert.notDeepEqual(after, before);
+    return undoMove(since(after), { plantId: "p1", before, after });
+  };
+  /** Saves p1 from the edit form with these fields changed. */
+  const edit =
+    (fields: Record<string, string>) =>
+    (d: AppData): AppData => {
+      const p = d.plants.find((x) => x.id === "p1");
+      assert.ok(p);
+      return updatePlant(d, {
+        ...plantFromFields({ ...plantToFields(p), ...fields }, p),
+        id: "p1",
+      });
+    };
+  const indoor = (extra: Partial<Plant> = {}): Plant => noPlacement(plant(extra));
+
+  it("a watering logged after the move stays, and the plant is back in its old place", () => {
+    const d = dataWith(plant());
+    const water = (x: AppData): AppData => logOutcome(x, "p1", "done", TODAY);
+    const back = undone(d, {}, water);
+    assert.equal(back.plants[0]?.logs?.length, 1);
+    assert.equal(back.plants[0].placement, "outdoor_pot");
+    assert.equal(back.plants[0].placementHistory, undefined);
+    assert.deepEqual(back, water(d));
+  });
+
+  it("a new name given after the move stays", () => {
+    const d = dataWith(indoor());
+    const back = undone(d, { sheltered: true }, edit({ plantName: "Lemon" }));
+    assert.deepEqual(back, dataWith(indoor({ name: "Lemon" })));
+  });
+
+  it("card choices the move cleared come back, and one made since is kept", () => {
+    const d: AppData = {
+      ...dataWith(plant()),
+      seasonal: {
+        snoozedUntil: { p1: "2026-11-12", other: "2026-11-16" },
+        leftOutUntil: { p1: "2027-07-01" },
+      },
+    };
+    assert.deepEqual(undone(d), d);
+    assert.deepEqual(undone(d, {}, (x) => chooseCard(x, "p1", "snooze", TODAY)).seasonal, {
+      snoozedUntil: { p1: "2026-11-16", other: "2026-11-16" },
+      leftOutUntil: { p1: "2027-07-01" },
+    });
+  });
+
+  it("with nothing in between the garden is exactly as before the move", () => {
+    const history = [{ on: TODAY, placement: "outdoor_pot" as const }];
+    assert.deepEqual(undone(dataWith(plant()), { roomId: "r1" }), dataWith(plant()));
+    for (const [p, choice] of [
+      [plant({ roomId: "r2", sheltered: true }), {}],
+      [plant({ placementHistory: history }), {}],
+      [indoor(), { sheltered: true }],
+      [indoor({ sheltered: true, fieldSources: { sheltered: "user" } }), { sheltered: false }],
+    ] as const) {
+      assert.deepEqual(undone(dataWith(p), choice), dataWith(p));
+    }
+  });
+
+  it("a cover or a room changed after the move stays", () => {
+    const covered = undone(dataWith(indoor()), { sheltered: false }, edit({ sheltered: "1" }));
+    assert.equal(covered.plants[0]?.sheltered, true);
+    assert.equal(covered.plants[0].placement, undefined);
+    const room = undone(dataWith(plant()), { roomId: "r1" }, edit({ roomId: "r2" }));
+    assert.equal(room.plants[0]?.roomId, "r2");
+    assert.equal(room.plants[0].placement, "outdoor_pot");
+  });
+
+  it("other plants keep their changes, and a plant deleted since stays deleted", () => {
+    const d: AppData = {
+      ...emptyData(),
+      plants: [plant(), plant({ id: "p2" })],
+      seasonal: { snoozedUntil: { p1: "2026-11-16" } },
+    };
+    const back = undone(d, {}, (x) => logOutcome(x, "p2", "done", TODAY));
+    assert.equal(back.plants[1]?.logs?.length, 1);
+    const gone = undone(d, {}, (x) => ({ ...x, plants: x.plants.slice(1) }));
+    assert.deepEqual(gone, { ...emptyData(), plants: [plant({ id: "p2" })] });
   });
 });
 

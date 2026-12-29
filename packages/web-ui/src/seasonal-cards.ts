@@ -82,6 +82,18 @@ export function clearCardChoices(data: AppData, plantId: string): AppData {
   return (Object.keys(seasonal).length === 0 ? rest : { ...rest, seasonal }) as unknown as AppData;
 }
 
+/** The data with one plant's choices from `earlier` again, except where a newer choice was made. */
+export function returnCardChoices(data: AppData, plantId: string, earlier: SeasonalState): AppData {
+  const now = cardStateOf(data);
+  let seasonal = now;
+  for (const kind of ["snoozedUntil", "leftOutUntil"] as const) {
+    const day = earlier[kind]?.[plantId];
+    if (day === undefined || seasonal[kind]?.[plantId] !== undefined) continue;
+    seasonal = { ...seasonal, [kind]: { ...seasonal[kind], [plantId]: day } };
+  }
+  return seasonal === now ? data : { ...data, seasonal };
+}
+
 const KEY = "gg.seasonal";
 
 /** What an earlier build kept in this browser, if anything (read once, then removed). */

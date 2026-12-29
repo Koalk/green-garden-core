@@ -72,6 +72,7 @@ import {
   moveTarget,
   notMovedText,
   undoMove,
+  type UndoableMove,
 } from "./moves.ts";
 import {
   adoptLegacyCardState,
@@ -212,8 +213,8 @@ let earlierFor: string | undefined;
 let moveFor: string | undefined;
 /** The plant whose move sheet an edit's Indoors / Pot outside flip opened: cancelling it says so. */
 let moveFromEdit: string | undefined;
-/** The plant as it was before the last move, offered back for 10 seconds. */
-let undoPlant: Plant | undefined;
+/** The last move, which can be taken back for 10 seconds. */
+let lastMove: UndoableMove | undefined;
 let undoTimer: number | undefined;
 
 /** Q-K0: the draft being edited, and the save held back until the person has answered it. */
@@ -581,7 +582,7 @@ function moveBlockHtml(): string {
       ? ""
       : moveSheetHtml(plant, today, spaceView(data).rooms, moveEffectText(data, plant, today));
   const undo =
-    undoPlant === undefined
+    lastMove === undefined
       ? ""
       : `<p class="undo"><button data-action="move-undo">${esc(t("move.undo"))}</button></p>`;
   return sheet + undo;
@@ -978,9 +979,9 @@ function act(el: HTMLElement, caughtUp: boolean): void {
       break;
     }
     case "move-undo":
-      if (undoPlant !== undefined) {
-        const back = undoMove(data, undoPlant);
-        undoPlant = undefined;
+      if (lastMove !== undefined) {
+        const back = undoMove(data, lastMove);
+        lastMove = undefined;
         commit(back);
       }
       break;
@@ -1387,10 +1388,10 @@ const onSubmit = (ev: Event): void => {
         render();
         notice.show(t("move.invalid"));
       } else {
-        undoPlant = before;
+        lastMove = { plantId: before.id, before: data, after: next };
         window.clearTimeout(undoTimer);
         undoTimer = window.setTimeout(() => {
-          undoPlant = undefined;
+          lastMove = undefined;
           render();
         }, 10_000);
         commit(next, t("move.moved", { name: before.name }));
